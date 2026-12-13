@@ -1,0 +1,10 @@
+# Invalid by design: an agent workflow must not start or own a business process.
+schema_version: '3.1'
+project: {id: BAD, name: Agent calls process, owner: Test team, description: Must be rejected.}
+release: {id: BAD-R1, version: 1.0.0, state: SIMULATION_ONLY}
+agents: [{id: a, name: Agent, du: DU-1, role: Test, pattern: deterministic}]
+tools: [{id: t, name: Tool, system: S, effect: READ, example: {ok: true}}]
+capabilities: [{id: c, name: Cap, workflow: w, inputs: []}]
+workflows:
+- {id: w, name: Agent flow, agent: a, entry: s, steps: [{id: s, label: Start process, type: call, workflow: p, 'on': {SUCCEEDED: e}}, {id: e, label: Done, type: end, status: SUCCEEDED}]}
+- {id: p, name: Process, agent: workflow_engine, entry: x, steps: [{id: x, label: Step, type: system, next: e}, {id: e, label: Done, type: end, status: SUCCEEDED}]}

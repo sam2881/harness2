@@ -1,0 +1,349 @@
+# Synthetic reference project; shared controls inherited.
+schema_version: '3.1'
+project:
+  id: MORT
+  name: Loan Document Services
+  owner: Loan Document Services team
+  description: Duplicate loan contract copy (process PX001) and governed skill
+    generation from the process handbook. Synthetic reference project.
+  domain: Retail banking · Loan documents
+  data_classification: Confidential (synthetic data only)
+release:
+  id: MORT-R1
+  version: 1.0.0
+  state: SIMULATION_ONLY
+agents:
+- id: factory
+  name: Skill Factory
+  du: DU-01
+  role: Generate candidate artifacts from handbook and SOP
+  pattern: hybrid
+  deployment:
+    environment: simulation
+    region: approved-region
+    hosting: Cloud Run (proposed)
+    identity: du-01-service-identity
+  persona: factory-persona@1
+- id: runtime
+  name: Loan Document Runtime
+  du: DU-02
+  role: Execute approved document and drafting tasks
+  pattern: hybrid
+  deployment:
+    environment: simulation
+    region: approved-region
+    hosting: Cloud Run (proposed)
+    identity: du-02-service-identity
+  persona: runtime-persona@1
+tools:
+- id: handbook
+  name: Read process handbook
+  system: Source Repository
+  effect: READ
+  example:
+    classified_steps: true
+  version: 1.0.0
+- id: customer
+  name: Find customer and contract
+  system: Customer Registry
+  effect: READ
+  example:
+    verified: true
+  version: 1.0.0
+- id: documents
+  name: Retrieve document set
+  system: Document Repository
+  effect: READ
+  example:
+    available: true
+    type: SignedContract
+  version: 1.0.0
+- id: summary
+  name: Prepare summary
+  system: Case Management
+  effect: DRAFT
+  example:
+    draft: Synthetic case summary
+  version: 1.0.0
+capabilities:
+- id: build
+  name: Generate skills and workflows
+  workflow: factory_flow
+  inputs:
+  - id: source_ref
+    label: Source reference
+    type: string
+    example: SYN-HANDBOOK-01
+    required: true
+- id: copy
+  name: Duplicate loan contract
+  workflow: case_flow
+  inputs:
+  - id: customer_ref
+    label: Customer reference
+    type: string
+    example: SYN-001
+    required: true
+workflows:
+- id: factory_flow
+  name: Artifact generation
+  agent: factory
+  entry: read
+  steps:
+  - id: read
+    label: Read handbook and SOP
+    type: tool
+    tool: handbook
+    save: handbook
+    next: classify
+  - id: classify
+    label: Classify and group consecutive agent steps
+    type: rule
+    field: facts.handbook.classified_steps
+    equals: true
+    on_true: generate
+    on_false: fail
+  - id: generate
+    label: Generate candidate task workflows, skills and tools
+    type: model
+    save: candidate
+    example:
+      artifacts:
+      - skill
+      - workflow
+      - tool contract
+      - tests
+    next: test
+  - id: test
+    label: Synthetic contract and sandbox checks
+    type: system
+    next: review
+  - id: review
+    label: Independent reviewer approves candidate release
+    type: human
+    next: publish
+    on_reject: fail
+  - id: publish
+    label: Simulate publication of approved release
+    type: system
+    next: done
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+  - id: fail
+    label: Needs Human
+    type: end
+    status: NEEDS_HUMAN
+- id: case_flow
+  name: Business process · duplicate contract
+  agent: workflow_engine
+  entry: intake
+  steps:
+  - id: intake
+    label: Register case and check entitlement
+    type: system
+    next: task_a
+  - id: task_a
+    label: 'Delegate Task A: assemble documents'
+    type: call
+    workflow: assemble
+    'on':
+      SUCCEEDED: task_a2
+      NEEDS_HUMAN: missing
+    inputs: []
+    outputs:
+    - customer
+    - docs
+  - id: missing
+    label: Specialist supplies missing document
+    type: human
+    save: docs
+    example:
+      available: true
+      type: SupplementedContractSet
+    next: task_a2
+    on_reject: denied
+  - id: task_a2
+    label: 'Delegate Task A2: draft and validate'
+    type: call
+    workflow: draft
+    'on':
+      SUCCEEDED: approve
+    inputs:
+    - docs
+    outputs:
+    - letter
+  - id: approve
+    label: Approve dispatch independently
+    type: human
+    next: dispatch
+    on_reject: denied
+  - id: dispatch
+    label: Workflow Engine simulates sending approved letter
+    type: system
+    next: task_b
+  - id: task_b
+    label: 'Delegate Task B: draft case summary'
+    type: call
+    workflow: close_summary
+    'on':
+      SUCCEEDED: close
+    inputs: []
+    outputs:
+    - summary
+  - id: close
+    label: Workflow Engine closes case
+    type: system
+    next: done
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+  - id: denied
+    label: Reroute
+    type: end
+    status: REROUTE
+- id: assemble
+  name: Task A · Assemble documents
+  agent: runtime
+  entry: lookup
+  steps:
+  - id: lookup
+    label: Find customer and contract
+    type: tool
+    tool: customer
+    save: customer
+    next: verify
+  - id: verify
+    label: Customer verified?
+    type: rule
+    field: facts.customer.verified
+    equals: true
+    on_true: retrieve
+    on_false: denied
+  - id: retrieve
+    label: Retrieve document set
+    type: tool
+    tool: documents
+    save: docs
+    next: check
+  - id: check
+    label: Document set complete?
+    type: rule
+    field: facts.docs.available
+    equals: true
+    on_true: done
+    on_false: missing
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+  - id: missing
+    label: Needs Human
+    type: end
+    status: NEEDS_HUMAN
+  - id: denied
+    label: Denied
+    type: end
+    status: DENIED
+- id: draft
+  name: Task A2 · Draft and validate
+  agent: runtime
+  entry: check
+  steps:
+  - id: check
+    label: Document set complete?
+    type: rule
+    field: facts.docs.available
+    equals: true
+    on_true: draft
+    on_false: missing
+  - id: draft
+    label: Generate synthetic cover letter
+    type: model
+    save: letter
+    example:
+      draft: Synthetic contract copy cover letter
+    next: quality
+  - id: quality
+    label: Validate draft and redact sensitive fields
+    type: system
+    next: done
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+  - id: missing
+    label: Needs Human
+    type: end
+    status: NEEDS_HUMAN
+- id: close_summary
+  name: Task B · Draft case summary
+  agent: runtime
+  entry: summary
+  steps:
+  - id: summary
+    label: Draft CRM summary
+    type: tool
+    tool: summary
+    save: summary
+    next: done
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+systems:
+- name: Source Repository
+  description: Process handbook and SOP sources used by the Skill Factory.
+  owner: Process excellence
+  interface: Git / GCS
+- name: Customer Registry
+  description: Look up customer and associated loan contracts. Verify case entitlement;
+    mask identifiers in logs.
+  owner: Customer data platform
+  interface: REST (read-only)
+- name: Document Repository
+  description: Retrieve indexed loan documents for the contract.
+  owner: Document management
+  interface: REST (read-only)
+- name: Case Management
+  description: CRM case notes; the harness only drafts, the case worker commits.
+  owner: Operations CRM
+  interface: REST (draft only)
+- name: Document Archive
+  description: Archive metadata or fallback document candidates (not used in the synthetic
+    happy path).
+  owner: Records management
+  interface: REST (read-only)
+- name: Delivery Service
+  description: Downstream dispatch owned by the business process engine, never called
+    by the harness.
+  owner: Output management
+  interface: Owned by BPM
+nfr:
+  availability: 99.9% business hours
+  latency_p95: < 30 s per task (excluding human waits)
+  rto: 4 h
+  rpo: 15 min
+  retention: Evidence 7 years (WORM)
+harness_contract: '1.0'
+policies:
+  tenant: synthetic-tenant
+  region: approved-region
+  initiator: demo-requester
+  reviewer: demo-reviewer
+  max_tool_calls: 20
+  max_model_calls: 10
+lifecycle:
+  factory_capability: build
+  candidate_step: factory_flow/generate
+  certification_step: factory_flow/test
+  publication_step: factory_flow/publish
+  runtime_capabilities:
+  - copy
+test_expectations:
+  rule/factory_flow/classify: NEEDS_HUMAN
+  rule/assemble/verify: DENIED
+  rule/assemble/check: SUCCEEDED
+  rule/draft/check: SUCCEEDED

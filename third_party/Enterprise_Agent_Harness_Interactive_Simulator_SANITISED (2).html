@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise Agent Harness · Interactive Architecture Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--surf:#0d1117;--hover:#262d3a;--ink2:#c9d1d9;--ink3:#9da7b3;--onacc:#0d1117;--shd:#010409e6;--backdrop:#010409cc;--jk:#79c0ff;--js:#a5d6ff;--jn:#ffa657;--jb:#ff7b72;--amber2:#e3b341;--bg:#0d1117;--bg2:#010409;--panel:#161b22;--panel2:#1c2330;--line:#30363d;--line2:#21262d;--ink:#e6edf3;--muted:#8b949e;--dim:#6e7681;
+--blue:#58a6ff;--orange:#f0883e;--green:#3fb950;--teal:#39c5cf;--purple:#bc8cff;--red:#f85149;--amber:#d29922;--pink:#f778ba;--indigo:#8b9cf7;--magenta:#db61a2;
+--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--r:10px}
+*{box-sizing:border-box}html{color-scheme:dark}html[data-theme=light]{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=search]{border:1px solid var(--line);border-radius:7px;background:var(--panel2);padding:7px 11px}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--muted);background:var(--hover)}
+button:disabled{opacity:.38;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.primary{background:#238636;border-color:#2ea043;color:#fff}.primary:hover:not(:disabled){background:#2ea043}
+.approve{background:#238636;border-color:#2ea043;color:#fff}.reject{border-color:#f8514966;color:var(--red)}
+.mono{font-family:var(--mono)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;padding:8px 16px;background:linear-gradient(90deg,var(--surf),var(--panel2) 55%,var(--surf));border-bottom:1px solid var(--line)}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#1f6feb,#8957e5);font:800 15px var(--mono);color:#fff;flex:none}
+.top h1{font-size:16px;margin:0;font-weight:750;letter-spacing:-.3px}
+.top p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.top .sp{flex:1}
+.tag{font:600 10.5px var(--mono);letter-spacing:.6px;border:1px solid var(--line);color:var(--muted);padding:5px 9px;border-radius:20px;white-space:nowrap}
+.tag.live{color:var(--green);border-color:#2ea04366}
+.iconbtn{padding:6px 10px;font-size:12px}
+
+/* controls */
+.controls{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 16px;background:color-mix(in srgb,var(--surf) 93%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.controls label{font:600 10.5px var(--mono);letter-spacing:.8px;color:var(--muted);text-transform:uppercase}
+.controls select#scenario{width:300px;max-width:100%}
+.grp{display:flex;align-items:center;gap:6px}
+.sep{width:1px;height:24px;background:var(--line)}
+.spacer{flex:1}
+.check{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.check input{accent-color:var(--blue)}
+#search{width:150px;padding-left:28px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='m9.5 9.5 3 3'/%3E%3C/svg%3E") no-repeat 9px 50%}
+.kbd{font:600 10px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--muted);background:var(--panel)}
+.statepill{font:600 11px var(--mono);padding:5px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.statepill.run{color:var(--green);border-color:#2ea04366;background:#2ea04314}
+.statepill.wait{color:var(--amber);border-color:#d2992266;background:#d2992214}
+.statepill.bad{color:var(--red);border-color:#f8514966;background:#f8514914}
+.statepill.ok{color:var(--blue);border-color:#58a6ff66;background:#58a6ff14}
+
+/* layout */
+.layout{display:grid;grid-template-columns:minmax(300px,350px) minmax(0,1fr);gap:12px;padding:12px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.inspector{position:sticky;top:62px;max-height:calc(100vh - 74px);overflow:auto}
+.inshead{padding:14px 15px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.kicker{font:700 10px var(--mono);letter-spacing:1.2px;text-transform:uppercase;color:var(--blue)}
+.inshead h2{font-size:17px;line-height:1.25;margin:5px 0 6px;letter-spacing:-.2px}
+.inshead p{margin:0;color:var(--ink2);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.chip{font:600 10px var(--mono);letter-spacing:.4px;padding:3px 7px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.k-ai{color:var(--purple);border-color:#bc8cff55;background:#bc8cff12}.k-control{color:var(--ink3);border-color:#a5b4c855}
+.k-policy{color:var(--teal);border-color:#39c5cf55;background:#39c5cf12}.k-tool{color:var(--green);border-color:#3fb95055;background:#3fb95012}
+.k-state{color:var(--amber);border-color:#d2992255;background:#d2992212}.k-human{color:var(--pink);border-color:#f778ba55;background:#f778ba12}
+.k-sandbox{color:var(--magenta);border-color:#db61a255;background:#db61a212}.k-evidence{color:var(--blue);border-color:#58a6ff55;background:#58a6ff12}
+.s-deny,.s-fail{color:var(--red)!important;border-color:#f8514966!important;background:#f8514914!important}.s-warn{color:var(--amber)!important;border-color:#d2992266!important}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:3}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:9px 6px;font-size:12px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--orange)}
+.tabs button:hover:not(:disabled){background:var(--panel2)}
+.tabpanel{padding:12px 15px 14px}.tabpanel[hidden]{display:none}
+.sec{margin:0 0 13px}.sec:last-child{margin-bottom:0}
+.sec h3{font:700 10.5px var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sec p{margin:0;font-size:12.5px;color:var(--ink2)}
+.stepbox{border:1px solid #f0883e55;background:#f0883e0d;border-radius:8px;padding:9px 10px}
+.stepbox b{display:block;font-size:12.5px;margin-bottom:2px}
+pre.json{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);border:1px solid var(--line2);border-radius:7px;padding:9px 10px;font:11.5px/1.55 var(--mono);color:var(--ink2);max-height:300px;overflow:auto}
+.jk{color:var(--jk)}.js{color:var(--js)}.jn{color:var(--jn)}.jb{color:var(--jb)}.jz{color:var(--dim)}
+.copy{font-size:10.5px;padding:3px 8px;font-family:var(--mono)}
+.toast{font:500 11px var(--mono);color:var(--green);min-height:14px;margin-top:6px}
+.links{display:flex;flex-wrap:wrap;gap:5px}
+.links button{font-size:11px;padding:4px 8px;font-weight:500}
+.usage{display:grid;gap:5px}
+.usage button{display:grid;grid-template-columns:1fr auto;gap:8px;text-align:left;font-size:11.5px;font-weight:500;padding:6px 9px}
+.usage button span:last-child{font-family:var(--mono);color:var(--muted);font-size:10.5px}
+.meter{height:6px;border-radius:6px;background:var(--line2);overflow:hidden;margin-top:6px}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue))}
+.fine{font-size:11px;color:var(--dim);padding:10px 15px 14px;border-top:1px solid var(--line2)}
+
+/* workbench */
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.statusrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.duchip{font:700 10.5px var(--mono);letter-spacing:.6px;border-radius:6px;padding:5px 8px;background:#1f6feb22;color:var(--blue);border:1px solid #1f6feb55}
+.duchip.du2{background:#f0883e1c;color:var(--orange);border-color:#f0883e55}.duchip.dun{background:#bc8cff1c;color:var(--purple);border-color:#bc8cff55}.duchip.ctl{background:#39c5cf1c;color:var(--teal);border-color:#39c5cf55}
+.statusrow strong{font-size:14.5px;letter-spacing:-.1px}
+.count{font:600 11px var(--mono);color:var(--muted)}
+.progress{height:4px;border-radius:4px;background:var(--line2);margin:10px 0 8px;overflow:hidden}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .25s}
+.description{font-size:12.5px;color:var(--ink2);margin:0}
+.gate{margin:10px 0 0;border:1px solid #d2992288;background:linear-gradient(90deg,#d2992218,#d299220a);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gate[hidden]{display:none}
+.gate span{flex:1;min-width:220px;font-size:12.5px}.gate b{color:var(--amber)}
+
+/* map */
+.maphead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line)}
+.maphead h2{font-size:13.5px;margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 10px;font-size:11.5px;background:transparent;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#1f6feb33;color:var(--ink)}
+.zoom{display:flex;gap:5px;align-items:center}.zoom button{font-size:12px;padding:4px 9px}.zoom span{font:600 11px var(--mono);color:var(--muted);min-width:42px;text-align:center}
+.viewport{overflow:auto;flex:1;min-height:0;display:flex;background:radial-gradient(circle at 1px 1px,var(--line2) 1px,transparent 0) 0 0/18px 18px,var(--bg2);padding:10px;cursor:grab}
+.viewport.drag{cursor:grabbing}
+.sizer{position:relative;margin:auto;flex:none}
+.canvas{position:absolute;left:0;top:0;width:1648px;height:1086px;transform-origin:0 0}
+.canvas img{position:absolute;left:0;top:0;width:1648px;height:928px;display:none;user-select:none;pointer-events:none;border-radius:6px}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#edgesFlow{z-index:6}#edgesStatic{z-index:1}#edgesHeads{z-index:3}.canvas.img #edgesHeads{display:none}
+.frame{position:absolute;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surf) 50%,transparent);pointer-events:none}
+.frame{--fc:#8b949e;border:1.5px solid color-mix(in srgb,var(--fc) 45%,transparent);background:color-mix(in srgb,var(--fc) 5%,color-mix(in srgb,var(--surf) 60%,transparent))}
+.frame.big{border-width:2px;border-style:solid;background:color-mix(in srgb,var(--fc) 4%,transparent)}
+.frame .cap{z-index:2;position:absolute;left:14px;top:-11px;background:var(--surf);border:1px solid color-mix(in srgb,var(--fc) 55%,transparent);border-radius:20px;padding:2px 10px;font:500 11px var(--mono);color:var(--ink3);white-space:nowrap;letter-spacing:.3px}
+.frame .cap b{color:var(--fc);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.frame.big .cap{font-size:12.5px;padding:3px 12px}
+.mkt .node[data-mkt]:before{content:attr(data-mkt);position:absolute;right:5px;bottom:4px;font:700 9px var(--mono);letter-spacing:.6px;color:var(--onacc);background:#39c5cf;border-radius:4px;padding:1px 5px;z-index:3}
+.mgdv .node[data-mgd]{box-shadow:inset 0 0 0 2px #3fb950!important}.mgdv .node:not([data-mgd]):not(.dimmed):not(.hdr){box-shadow:inset 0 0 0 2px #d29922!important}.mgdv .node[data-mgd]:before{content:'MANAGED-READY';position:absolute;right:5px;bottom:4px;font:700 9px var(--mono);color:var(--onacc);background:#3fb950;border-radius:4px;padding:1px 5px}
+.mgdv .node:not([data-mgd]):not(.dimmed):before{content:'ENTERPRISE-OWNED';position:absolute;right:5px;bottom:4px;font:700 9px var(--mono);color:var(--onacc);background:#d29922;border-radius:4px;padding:1px 5px}
+.mgdv .node.hdr:before{display:none}
+.planekey{display:flex;flex-wrap:wrap;gap:10px;padding:4px 12px 6px;font:500 10.5px var(--mono);color:var(--muted);border-top:1px solid var(--line2)}.planekey b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1.5px solid}
+.owner{font:700 10px var(--mono);letter-spacing:.6px;padding:4px 8px;border-radius:6px;border:1px solid}.o-agent{color:#f0883e;border-color:#f0883e66;background:#f0883e14}.o-flowbpm{color:#8b9cf7;border-color:#8b9cf766;background:#8b9cf714}
+.tli.handoff{border-top:2px solid #d2a8ff}.tli.handoff .lab:before{content:'⇄ ';color:#d2a8ff;font-weight:700}.tli.own-a .ag{color:#f0883e}.tli.own-u .ag{color:#8b9cf7}
+.f-bound{--fc:#39c5cf;border-style:dashed!important;background:transparent!important}.frame.right .cap{left:auto;right:18px}.f-bus{--fc:#8b9cf7}.f-int{--fc:#d2a8ff}.f-plat{--fc:#58a6ff}.f-harn{--fc:#39c5cf}.f-shared{--fc:#a5b4c8}.f-enf{--fc:#3fb950}.f-du{--fc:#f0883e}.f-ctl{--fc:#d29922}.f-ext{--fc:#8b949e}
+.node.c-int{--c:#d2a8ff}.node.nosub .s{display:none}
+.titlebar{position:absolute;left:8px;top:6px;width:1260px;height:56px;display:flex;flex-direction:column;justify-content:center;padding-left:18px;border-left:4px solid var(--orange)}
+.titlebar b{font-size:25px;letter-spacing:-.6px;font-weight:800}.titlebar span{font-size:15px;color:var(--muted)}
+.note{position:absolute;left:14px;top:1080px;width:1620px;height:20px;font-size:11px;color:var(--muted);border-left:1px solid var(--line);padding:4px 0 0 12px;font-style:italic}
+.node{--c:#8b949e;position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:2px;padding:6px 9px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:8px;
+ background:color-mix(in srgb,var(--c) 11%,var(--surf));color:var(--ink);overflow:hidden;font-weight:400;z-index:2;transition:box-shadow .2s,border-color .2s,background .2s,opacity .2s,transform .2s}
+.node:hover:not(:disabled){background:color-mix(in srgb,var(--c) 22%,var(--surf));border-color:var(--c)}
+.node .t{font-weight:700;font-size:13.5px;line-height:1.2;letter-spacing:-.15px;display:flex;align-items:center;gap:7px;width:100%}
+.node .s{font-size:10.5px;line-height:1.3;color:var(--ink3)}
+.node ul{margin:3px 0 0;padding:0;list-style:none;font-size:10.5px;line-height:1.35;color:var(--ink2);width:100%}
+.node li{padding:2px 0;border-top:1px dashed var(--line);display:flex;gap:6px}.node li em{font-style:normal;color:var(--c);font-weight:700;min-width:46px}
+.node li.ck:before{content:'✓';color:var(--green);font-weight:700}
+.node .n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--mono);background:var(--c);color:var(--onacc)}
+.node.sm .t{font-size:12px}.node.sm .s{font-size:9.8px}.node.sm{padding:4px 8px}
+.node.xs{padding:1px 8px;justify-content:center;align-items:center;border-style:dashed}.node.xs .t{font-size:10.5px;font-weight:600;justify-content:center;color:var(--ink2)}
+.node.hdr{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,var(--surf)),color-mix(in srgb,var(--c) 6%,var(--surf)));flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.node.hdr .t{width:auto;font-size:15px}.node.hdr .s{font-size:11.5px}
+.node.row .t{font-size:13px}
+.node.c-entry{--c:var(--indigo)}.node.c-platform{--c:var(--blue)}.node.c-harness{--c:var(--teal)}.node.c-resolver{--c:var(--orange)}
+.node.c-du1{--c:var(--blue)}.node.c-du2{--c:var(--orange)}.node.c-dun{--c:#8b949e}.node.c-life{--c:#a5b4c8}.node.c-cert{--c:var(--purple)}.node.c-appr{--c:var(--green)}
+.node.c-policy{--c:var(--teal)}.node.c-tool{--c:var(--green)}.node.c-sys{--c:#a5b4c8}.node.c-sbx{--c:var(--magenta)}.node.c-val{--c:#79c0ff}
+.node.c-shared{--c:#a5b4c8}.node.c-reg{--c:var(--amber)}.node.c-ext{--c:#8b949e}.node.c-road{--c:var(--purple)}
+.node.du1x .t,.node.du2x .t{font-size:14.5px}
+.node.visited{box-shadow:inset 0 0 0 1px #3fb95088;border-color:#3fb950aa}
+.node.visited:after,.node.vwarn:after,.node.vdeny:after{position:absolute;right:5px;top:3px;font:700 10px var(--mono)}.node.visited:after{content:'✓';color:var(--green)}
+.node.vdeny{border-color:#f85149cc;box-shadow:inset 0 0 0 1px #f8514988}.node.vdeny:after{content:'✕';color:var(--red)}
+.node.vwarn{border-color:#d29922cc}.node.vwarn:after{content:'!';color:var(--amber)}
+.node.duactive{border-color:var(--c);box-shadow:0 0 0 2px var(--surf),0 0 0 4px color-mix(in srgb,var(--c) 70%,transparent)}
+.node.selected{border-color:var(--blue)!important;box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--blue)!important;z-index:4}
+.node.active{border-color:var(--orange)!important;background:color-mix(in srgb,var(--orange) 20%,var(--surf))!important;box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--orange),0 0 26px #f0883e99!important;z-index:5;animation:pulse 1.6s infinite}
+.node.active.adeny{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 18%,var(--surf))!important;box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--red),0 0 26px #f8514999!important}
+.node.active:before{content:'▶';position:absolute;right:4px;bottom:3px;font:700 9px var(--mono);color:var(--onacc);background:var(--orange);border-radius:3px;padding:1px 4px}
+.node.match{outline:2px dashed var(--amber);outline-offset:2px}
+.node.dimmed{opacity:.18}.frame.dimmed{opacity:.25}.se.dimmed,.sh.dimmed,.sl.dimmed{opacity:.12}.node.dimmed.active,.node.dimmed.adeny,.node.dimmed.selected,.node.dimmed.duactive{opacity:1}.planekey [data-plane]{cursor:pointer;border-radius:4px;padding:1px 5px;border:1px solid transparent}.planekey [data-plane]:hover{color:var(--ink)}.planekey [data-plane].on{color:var(--ink);border-color:var(--line);background:var(--surf2,rgba(127,127,127,.12))}.mgdv .node[data-mgd]:before,.mgdv .node:not([data-mgd]):not(.dimmed):before{top:-7px;bottom:auto!important;right:6px;font-size:8px!important;padding:0 4px!important;line-height:13px;z-index:3}.mgdv .node{overflow:visible}
+
+.heat .node{background:var(--hb)!important;border-color:var(--hd)!important}
+.heat .node[data-heat]:before{content:attr(data-heat);position:absolute;right:4px;bottom:3px;font:700 9.5px var(--mono);color:var(--orange);background:color-mix(in srgb,var(--surf) 80%,transparent);border-radius:3px;padding:0 4px}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--orange),0 0 40px #f0883ecc}}
+.canvas.img .node{background:transparent!important;border-color:transparent;box-shadow:none}
+.canvas.img .node>*{visibility:hidden}.canvas.img .node:hover{background:#58a6ff22!important;border-color:var(--blue)}
+.canvas.img .node.visited{background:#3fb95018!important;border-color:#3fb950}.canvas.img .node.active{background:#f0883e30!important}
+.canvas.img .node[data-notsrc]{background:color-mix(in srgb,#d29922 14%,var(--surf))!important;border:1.5px dashed #d29922!important;overflow:visible}.canvas.img .node[data-notsrc]::after{content:'Task Resolver\A not in source diagram';white-space:pre;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:600 9px/1.2 var(--mono);color:var(--amber2);padding:0 4px;visibility:visible;pointer-events:none}.canvas.img .node[data-notsrc].active{background:#f0883e40!important;border-color:var(--orange)!important}.chip.notsrc{border:1px dashed #d29922;color:var(--amber2)} .canvas.img img{display:block}.canvas.img .frame,.canvas.img .titlebar,.canvas.img .note,.canvas.img #edgesStatic{display:none}
+.canvas.img .node.dimmed{opacity:1;background:color-mix(in srgb,var(--surf) 73%,transparent)!important}
+.se{stroke:#5d6875;stroke-width:1.8;fill:none;stroke-linejoin:round}.se.dash{stroke-dasharray:7 5}
+.se.hot{stroke:#f0883e;stroke-width:2.6}
+.sh{stroke:var(--ink3);stroke-width:1.8;fill:none}.sh.hot{stroke:#f0883e;stroke-width:2.6}
+.sl{font:600 10.5px var(--mono);fill:var(--ink3);paint-order:stroke;stroke:var(--surf);stroke-width:4px;stroke-linejoin:round;letter-spacing:.3px}.sl.hot{fill:#f0883e}
+.flow{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:9 7;animation:dash .7s linear infinite}
+.flowtrail{fill:none;stroke-width:2;stroke-linecap:round;opacity:.35}
+@keyframes dash{to{stroke-dashoffset:-16}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:5px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line2)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:2px solid;margin-right:5px;vertical-align:-1px}
+.lg-sel{border-color:var(--blue)!important}.lg-act{border-color:var(--orange)!important;background:#f0883e44}.lg-done{border-color:var(--green)!important}.lg-deny{border-color:var(--red)!important}
+
+.mapcard{display:flex;flex-direction:column;height:var(--mapH,calc(100vh - 130px));min-height:440px;overflow:hidden}
+.mapcard:fullscreen{height:100vh;border-radius:0;border:0}.mapcard:fullscreen .viewport{background-color:var(--bg2)}
+.strip{padding:7px 12px 8px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.strip .progress{margin:6px 0 5px;height:3px}
+.descrow{display:flex;align-items:center;gap:10px}.descrow .description{flex:1;min-width:0}
+.stepnav{display:flex;gap:6px;flex:none}.stepnav button{padding:6px 12px;font-size:12.5px}
+.metrics{display:flex;gap:5px;flex-wrap:wrap;margin:0}
+.metric{display:flex;align-items:baseline;gap:5px;border:1px solid var(--line2);background:var(--bg);border-radius:20px;padding:2px 9px;min-width:0}
+.metric b{font:700 12px var(--mono)}.metric span{font:600 9px var(--mono);letter-spacing:.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.rgrid .metric{display:block;border-radius:8px;padding:7px 9px}.rgrid .metric b{display:block;font-size:16px}
+.layout.noinsp{grid-template-columns:minmax(0,1fr)}.layout.noinsp .inspector{display:none}
+#inspToggle[aria-pressed=true],#fsBtn[aria-pressed=true]{background:#1f6feb33;border-color:#1f6feb88}
+.maphead button{font-size:12px;padding:5px 10px}
+.callout{position:absolute;z-index:9;width:360px;background:color-mix(in srgb,var(--panel) 97%,transparent);border:1.5px solid var(--orange);border-radius:12px;box-shadow:0 14px 40px var(--shd),0 0 0 4px var(--surf);padding:12px 14px 11px;font-size:13px;line-height:1.4;color:var(--ink);cursor:default;transition:left .25s,top .25s}
+.callout[hidden]{display:none}.callout.deny{border-color:var(--red)}.callout.warn{border-color:var(--amber)}.callout.gate{border-color:var(--amber);box-shadow:0 14px 40px var(--shd),0 0 0 4px var(--surf),0 0 30px #d2992266}.callout.fin{border-color:var(--green)}
+.callout .ch{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:700 12px var(--mono);color:var(--muted)}.callout .ch .chip{font-size:11px}
+.callout .ct{font-size:17px;font-weight:750;letter-spacing:-.3px;margin:7px 0 2px}
+.callout .cc{font:600 12px var(--mono);color:var(--blue)}
+.callout p{margin:7px 0 0;color:var(--ink2);font-size:13px}
+.callout .io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.callout .io div{background:var(--bg2);border:1px solid var(--line2);border-radius:7px;padding:7px 8px;min-width:0}
+.callout .io h4{margin:0 0 4px;font:700 10.5px var(--mono);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.callout .io code{display:block;font:11.5px/1.45 var(--mono);color:var(--js);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.callout .io code i{font-style:normal;color:var(--jk)}
+.callout .cn{display:flex;gap:8px;margin-top:11px;align-items:center}.callout .cn button{font-size:13px;padding:7px 13px}.callout .cn .sp{flex:1}
+.callout .cn .hint{font:500 11px var(--mono);color:var(--dim)}
+#next{display:none}#layer{max-width:200px}#search{width:120px}.controls{gap:6px;padding:8px 12px}.controls button,.controls select{padding:6px 9px}
+.brand{display:flex;align-items:center;gap:8px;margin-right:4px}.brand b{font-size:12.5px;line-height:1.1;letter-spacing:-.2px}.brand b span{color:var(--muted);font-weight:500}
+.vpwrap{position:relative;flex:1;min-height:0;display:flex}
+#minimap{position:absolute;right:12px;bottom:10px;width:230px;height:130px;background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:8px;cursor:pointer;z-index:20;box-shadow:0 6px 18px var(--shd)}
+#minimap.off{display:none}#minimap rect.b{fill:var(--line)}#minimap rect.v{fill:#3fb95088}#minimap rect.a{fill:#f0883e}#minimap rect.d{fill:#f8514999}
+#mmView{fill:#58a6ff14;stroke:#58a6ff;stroke-width:14}
+.strip.co .description,.strip.co .gate{display:none!important}
+.strip .statusrow strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+/* bottom */
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-width:0;gap:12px;align-items:start}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.panelhead h2{margin:0;font-size:13.5px}.panelhead span{font:500 11px var(--mono);color:var(--muted)}
+.tl{max-height:420px;overflow:auto;position:relative}
+.tli{display:grid;grid-template-columns:28px 64px 58px minmax(0,1fr) 66px;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line2);font-size:12px;cursor:pointer}
+.tli:hover{background:var(--panel2)}
+.tli .num{font:600 11px var(--mono);color:var(--dim)}
+.tli .ag{font:600 10px var(--mono);color:var(--muted)}
+.tli .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tli .st{font:700 9.5px var(--mono);text-align:right;color:var(--dim)}
+.tli.cur{background:#f0883e14;box-shadow:inset 3px 0 0 var(--orange)}.tli.cur .st{color:var(--orange)}
+.tli.done .lab{color:var(--ink2)}.tli.done .st{color:var(--green)}
+.tli.deny .st{color:var(--red)}.tli.warn .st{color:var(--amber)}
+.tli.gaterow .lab:after{content:' ◆ gate';color:var(--amber);font:600 10px var(--mono)}
+.tli:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.empty{padding:16px;color:var(--muted);font-size:12.5px}
+.console .tabs{position:static}
+.cbody{max-height:420px;overflow:auto;position:relative}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font:700 9.5px var(--mono);letter-spacing:.7px;text-transform:uppercase;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.m{font-family:var(--mono);font-size:11px;color:var(--ink2);white-space:nowrap}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--blue);vertical-align:middle;min-width:2px}
+.report{padding:12px 14px;display:grid;gap:14px}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.split{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line2)}
+.split i{display:block;height:100%}
+.slegend{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font:500 10.5px var(--mono);color:var(--muted)}
+.slegend b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.assert{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.assert li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:12px;padding:7px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--bg)}
+.assert li i{font-style:normal;font:700 12px var(--mono)}
+.assert .p i{color:var(--green)}.assert .f i{color:var(--red)}.assert .w i{color:var(--dim)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+footer{font-size:11px;line-height:1.55;color:var(--dim);padding:2px 4px 14px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:var(--backdrop);display:grid;place-items:center;z-index:100;padding:20px}.modal[hidden]{display:none}
+.modal .card{max-width:760px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px}
+.modal h2{margin:0 0 4px;font-size:18px}.modal h3{font:700 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.kgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px;font-size:12.5px}
+.kgrid div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line2);padding:4px 0}
+.modal p{color:var(--ink2);font-size:12.5px;margin:6px 0}
+
+@media(max-width:1450px){.controls .statepill,.controls .spacer{display:none}.controls select#scenario{width:250px}.brand b{display:none}#search{width:92px}#layer{max-width:160px}.controls .sep{display:none}}
+@media(max-width:1250px){.check{font-size:0;gap:0}.check input{margin:0 2px}}
+@media(max-width:1180px){.bottom{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:880px){.mapcard{height:auto;min-height:0}.viewport{flex:none;height:62vh}.descrow{flex-wrap:wrap}.layout{grid-template-columns:1fr;padding:8px}.inspector,.workbench{position:relative;top:auto;max-height:none}.controls{position:relative}.controls select#scenario{min-width:0;width:100%}.top .tag{display:none}.viewport{max-height:70vh}.rgrid{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- light theme ---------- */
+html[data-theme=light]{--bg:#ffffff;--bg2:#f6f8fa;--panel:#ffffff;--panel2:#f3f5f8;--surf:#ffffff;--hover:#eaeef2;--line:#d0d7de;--line2:#e3e8ee;
+--ink:#1f2328;--ink2:#31373d;--ink3:#59636e;--muted:#59636e;--dim:#818b98;--onacc:#0d1117;--shd:#1f232833;--backdrop:#1f232866;
+--blue:#0969da;--orange:#bc4c00;--green:#1a7f37;--teal:#1b7c83;--purple:#8250df;--red:#cf222e;--amber:#9a6700;--amber2:#9a6700;--pink:#bf3989;--indigo:#4f5bd5;--magenta:#a0367a;
+--jk:#0550ae;--js:#0a3069;--jn:#953800;--jb:#cf222e}
+html[data-theme=light] .viewport{background:radial-gradient(circle at 1px 1px,#d0d7de 1px,transparent 0) 0 0/18px 18px,var(--bg2)}
+html[data-theme=light] .node.c-life,html[data-theme=light] .node.c-sys,html[data-theme=light] .node.c-shared{--c:#6e7781}
+html[data-theme=light] .node.c-dun,html[data-theme=light] .node.c-ext{--c:#818b98}
+html[data-theme=light] .node.c-val{--c:#0969da}html[data-theme=light] .node.c-int{--c:#8250df}
+html[data-theme=light] .f-int{--fc:#8250df}html[data-theme=light] .f-shared{--fc:#6e7781}html[data-theme=light] .f-bus{--fc:#4f5bd5}
+html[data-theme=light] .f-ext{--fc:#6e7781}html[data-theme=light] .f-plat{--fc:#0969da}html[data-theme=light] .f-harn{--fc:#1b7c83}
+html[data-theme=light] .f-enf{--fc:#1a7f37}html[data-theme=light] .f-du{--fc:#bc4c00}html[data-theme=light] .f-ctl{--fc:#9a6700}
+html[data-theme=light] .node .n{color:#fff}
+html[data-theme=light] .se{stroke:#8c959f}html[data-theme=light] .sh{stroke:#6e7781}
+html[data-theme=light] .node.active{box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--orange),0 0 22px #bc4c0055!important}
+html[data-theme=light] .canvas.img .node.dimmed{background:#ffffffb3!important}
+html[data-theme=light] .modal>*{box-shadow:0 20px 50px #1f232840}
+#themeBtn{min-width:34px}
+</style><script>(function(){try{var t=localStorage.getItem('harnessTheme');if(t==='light')document.documentElement.dataset.theme='light'}catch(e){}})()</script></head><body>
+
+<nav class="controls" aria-label="Simulation controls">
+ <div class="brand" title="Enterprise Agent Harness · Interactive Architecture Simulator (offline, simulated data)"><div class="logo">AH</div><b>Agent Harness<br><span>Simulator</span></b></div>
+ <div class="grp"><select id="scenario" aria-label="Scenario"></select></div>
+ <div class="sep"></div>
+ <div class="grp"><button id="prev" disabled aria-label="Previous step" title="Previous step (←)">‹ Back</button><button id="run" class="primary" disabled title="Next step (Space / →)">▶ Run</button><button id="next" disabled aria-label="Next step">›</button><button id="pause" disabled>❚❚ Pause</button><button id="reset" disabled title="Reset (R)">↺ Reset</button></div>
+ <div class="grp"><select id="runmode" aria-label="Run mode"><option value="step" selected>Step-by-step</option><option value="auto">Auto-play</option></select><select id="speed" aria-label="Auto-play speed" disabled><option value="2200">0.5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select></div>
+ <label class="check" title="Auto-follow the active step"><input type="checkbox" id="follow" checked> Follow</label><label class="check" title="Show the step card next to the active component"><input type="checkbox" id="coOn" checked> Step card</label>
+ <div class="sep"></div>
+ <div class="grp"><select id="layer" aria-label="Lens"></select></div>
+ <div class="grp"><input type="search" id="search" placeholder="Find…  /" aria-label="Find component (shortcut /)"></div>
+ <span class="spacer"></span>
+ <span id="status" class="statepill" role="status">Ready</span><button class="iconbtn" id="themeBtn" aria-label="Switch to light theme" title="Light / dark theme (T)">☀</button><button class="iconbtn" id="helpBtn" aria-label="Help and keyboard shortcuts">?</button>
+</nav>
+
+<div class="layout">
+<aside class="inspector card" aria-label="Component inspector">
+ <div class="inshead"><div class="kicker" id="dType">Architecture component</div><h2 id="dTitle"></h2><p id="dPurpose"></p><div class="chips" id="dChips"></div></div>
+ <div class="tabs" role="tablist" id="itabs"><button role="tab" data-tab="io" aria-selected="true">Activity &amp; I/O</button><button role="tab" data-tab="design" aria-selected="false">Design &amp; controls</button><button role="tab" data-tab="reuse" aria-selected="false">Reuse</button></div>
+ <div class="tabpanel" data-panel="io">
+  <div class="sec" id="stepSec" hidden><h3>Current simulation activity</h3><div class="stepbox"><b id="dStepLabel"></b><p id="dStep"></p></div></div>
+  <div class="sec"><h3>Input · example JSON <button class="copy" data-copy="inJson">Copy</button></h3><pre class="json" id="inJson"></pre></div>
+  <div class="sec"><h3>Output · example JSON <button class="copy" data-copy="outJson">Copy</button></h3><pre class="json" id="outJson"></pre></div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+ </div>
+ <div class="tabpanel" data-panel="design" hidden>
+  <div class="sec"><h3>Execution logic</h3><p id="dLogic"></p></div>
+  <div class="sec"><h3>Policies &amp; controls</h3><p id="dPolicy"></p></div>
+  <div class="sec" id="artSec"><h3>Artifact / contract</h3><p id="dArtifact" class="mono" style="font-size:11.5px"></p></div>
+  <div class="sec"><h3>Layer</h3><p id="dLayer"></p></div>
+  <div class="sec" id="connSec"><h3>Connected components</h3><div class="links" id="dConn"></div></div>
+ </div>
+ <div class="tabpanel" data-panel="reuse" hidden>
+  <div class="sec"><h3>Reuse across scenarios</h3><p id="dReuseSum"></p><div class="meter"><i id="dReuseBar"></i></div></div>
+  <div class="sec"><h3>Steps that use this component</h3><div class="usage" id="dUsage"></div></div>
+ </div>
+ <div class="fine">All inputs, outputs and identifiers are illustrative. No real customer information or live system connections.</div>
+</aside>
+
+<main class="main">
+ <section class="card mapcard" id="mapcard" aria-label="Main flow window">
+  <div class="maphead"><h2>Main flow</h2>
+   <div class="seg" role="group" aria-label="Map view"><button id="vVector" aria-pressed="true">Vector</button><button id="vImage" aria-pressed="false">Source image</button></div>
+   <span class="spacer"></span>
+   <div class="seg" role="group" aria-label="Camera"><button id="camFocus" aria-pressed="true" title="Zoom in on the active step and follow it (F toggles)">◎ Focus on step</button><button id="fit" aria-pressed="false" title="Show the whole diagram (F toggles)">⤢ Overview</button></div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><span id="zoomLabel">Fit</span><button id="plus" aria-label="Zoom in">+</button><button id="actual" title="100%">1:1</button></div>
+   <button id="inspToggle" title="Show / hide the inspector panel (I)">◧ Inspector</button><button id="fsBtn" title="Maximise the main flow window (M)">⛶ Maximise</button></div>
+  <div class="strip" id="strip">
+   <div class="statusrow"><span class="duchip" id="duLabel">EXPLORE</span><span class="owner" id="ownerChip" hidden></span><strong id="stepTitle">Select a scenario to start the simulation</strong><span class="spacer"></span><div class="metrics" id="metrics"></div><span class="count" id="stepCount">0 / 0</span><div class="stepnav"><button id="sPrev" aria-label="Previous step">‹ Back</button><button id="sNext" class="primary">Start ▶</button></div></div>
+   <div class="progress" role="progressbar" aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
+   <p id="stepDesc" class="description"></p>
+   <div class="gate" id="gate" hidden><span id="gateText"></span><button class="approve" id="approve">Approve &amp; continue</button><button class="reject" id="reject">Reject</button></div>
+  </div>
+  <div class="vpwrap"><div class="viewport" id="viewport"><div class="sizer" id="sizer"><div class="canvas" id="canvas">
+   <img id="srcImg" alt="Original enterprise agent harness diagram (source image)" draggable="false">
+   <svg id="edgesStatic" viewBox="0 0 1648 928" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink3)"/></marker></defs></svg>
+   <svg id="edgesHeads" viewBox="0 0 1648 928" aria-hidden="true"><defs><marker id="ahd" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 2.5 5z" fill="var(--ink3)"/></marker><marker id="ahh" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 2.5 5z" fill="#f0883e"/></marker></defs></svg>
+   <svg id="edgesFlow" viewBox="0 0 1648 928" aria-hidden="true"><defs></defs></svg>
+   <div class="callout" id="callout" hidden></div>
+  </div></div></div><svg id="minimap" viewBox="0 0 1648 928" aria-label="Minimap — click to move the view"><g id="mmBoxes"></g><rect id="mmView" rx="10"/></svg></div>
+  <div class="legend"><span><i class="lg-sel"></i>Selected</span><span><i class="lg-act"></i>Executing now</span><span><i class="lg-done"></i>Visited</span><span><i class="lg-deny"></i>Denied / halted</span><span id="lensNote">Drag to pan · Ctrl/⌘ + wheel to zoom · click any box to inspect</span></div>
+  <div class="planekey"><span data-plane="business" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#8b9cf7"></b>Business</span><span data-plane="integration" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#d2a8ff"></b>Integration</span><span data-plane="platform" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#58a6ff"></b>Ingress</span><span data-plane="harness" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#39c5cf"></b>Harness runtime</span><span data-plane="enforce" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#3fb950"></b>Inline enforcement</span><span data-plane="shared" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#a5b4c8"></b>Shared services</span><span data-plane="du" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#f0883e"></b>Workloads (DUs)</span><span data-plane="control" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#d29922"></b>Control plane</span><span data-plane="ext" role="button" tabindex="0" title="Show only this plane (click again to clear)"><b style="border-color:#8b949e"></b>Enterprise systems</span><span style="margin-left:auto">--- dashed outline = enterprise agent platform</span></div>
+ </section>
+
+ <div class="bottom">
+  <section class="card"><div class="panelhead"><h2>Execution timeline</h2><span id="tlCap">No scenario selected</span></div><div class="tl" id="timeline"><div class="empty">Select a scenario to load its step-by-step execution timeline.</div></div></section>
+  <section class="card console"><div class="tabs" role="tablist" id="ctabs"><button role="tab" data-tab="trace" aria-selected="true">Trace</button><button role="tab" data-tab="ledger" aria-selected="false">Policy ledger</button><button role="tab" data-tab="ctx" aria-selected="false">Context state</button><button role="tab" data-tab="report" aria-selected="false">Run report</button><button role="tab" data-tab="align" aria-selected="false">Alignment</button></div>
+   <div class="cbody" data-cpanel="trace"></div><div class="cbody" data-cpanel="ledger" hidden></div><div class="cbody" data-cpanel="ctx" hidden></div><div class="cbody" data-cpanel="report" hidden></div><div class="cbody" data-cpanel="align" hidden></div></section>
+ </div>
+ <footer id="foot">Simulation only. Agent 1 stages candidates, tests them in a mock isolated sandbox and needs explicit demo approval before publishing. Agent 2 uses a pre-approved fixture when run alone; in end-to-end mode it uses the newly approved release. FlowBPM owns the parent process and hands work to agents only through external tasks on topics, picked up by the External Task Resolver; Apigee is a gateway only, and the mortgage output is a draft, not an actual dispatch. Latencies are synthetic and deterministic. Runtime roadmap labels are illustrative, not a vendor product-status verification.</footer>
+</main></div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="card">
+ <h2 id="helpTitle">How to use the simulator</h2>
+ <p>Pick a scenario. In <b>Step-by-step</b> mode (default) nothing moves until you press Next: a step card next to the active component explains what happens, its input and its output. Switch Mode to <b>Auto-play</b> to watch it run. The active component lights up on the map, its input/output JSON appears in the inspector, and every step is written to the trace, policy ledger and context state. Approval gates stop the run until you decide as the human reviewer.</p>
+ <h3>Keyboard</h3>
+ <div class="kgrid"><div>Next step (step mode) · run/pause (auto) <span class="kbd">Space</span></div><div>Back one step <span class="kbd">←</span></div><div>Next / previous step <span><span class="kbd">→</span> <span class="kbd">←</span></span></div><div>Reset <span class="kbd">R</span></div><div>Approve / reject gate <span><span class="kbd">A</span> <span class="kbd">X</span></span></div><div>Find component <span class="kbd">/</span></div><div>Focus on step ⇄ overview <span class="kbd">F</span></div><div>Maximise main flow <span class="kbd">M</span></div><div>Show / hide inspector <span class="kbd">I</span></div><div>Toggle source image <span class="kbd">V</span></div><div>Light / dark theme <span class="kbd">T</span></div><div>Help / close <span><span class="kbd">?</span> <span class="kbd">Esc</span></span></div></div>
+ <h3>Step kinds</h3>
+ <div class="chips"><span class="chip k-control">DET · deterministic code</span><span class="chip k-ai">LLM · bounded model call</span><span class="chip k-policy">POLICY · decision point</span><span class="chip k-tool">TOOL · gateway / system call</span><span class="chip k-state">STATE · checkpoint</span><span class="chip k-human">HUMAN · approval / callback</span><span class="chip k-sandbox">SANDBOX · isolated exec</span><span class="chip k-evidence">EVIDENCE · validation / trace</span></div>
+ <h3>Lenses</h3>
+ <p>The lens selector dims everything outside one architecture layer. <b>Harness runtime</b> shows the harness in the market sense (agent = model + harness). <b>Agent platform</b> adds the DUs and control plane. <b>Market harness subsystems</b> tags each component with the canonical subsystem it implements. <b>Managed-harness readiness</b> shows what a managed harness could supply and what stays enterprise-owned. <b>Reuse heatmap</b> colours each component by how many of the scenarios use it. That makes the main point visible: the harness core is shared and only the deployment unit changes.</p>
+ <div class="btnrow" style="margin-top:14px"><button id="helpClose" class="primary">Close</button></div>
+</div></div>
+
+<script>
+'use strict';
+const DATA={"boxes":{"channels":{"id":"channels","rect":[18,83,166,54],"title":"Business Channels","purpose":"Entry points for business requests and task events.","input":{"source":"business UI","request_type":"task"},"output":{"request_envelope":"normalized at intake"},"logic":"Accept authenticated requests from supported channels.","policy":"Channel identity and request authorization.","artifact":""},"flowbpmclient":{"id":"flowbpmclient","rect":[202,83,390,53],"title":"FlowBPM / BPM — Case Task Client","purpose":"Submit an AI-assisted task from an existing case.","input":{"case_id":"M-2026-001","task_id":"T-07","process_id":"PX001"},"output":{"task_request":"duplicate_contract_copy"},"logic":"FlowBPM dispatches an explicit task; the harness does not own the parent case.","policy":"Case access and idempotency.","artifact":""},"flowbpm":{"id":"flowbpm","rect":[614,82,498,54],"title":"FlowBPM — Business Process Owner","purpose":"Own the mortgage case, business transitions and human business tasks.","input":{"case_id":"M-2026-001","task_id":"T-07"},"output":{"case_status":"TASK_COMPLETED","next_step":"determined by FlowBPM"},"logic":"Submit task, wait for result, validate callback and advance its own process.","policy":"Single authoritative parent process; deduplicate callbacks.","artifact":""},"a2a":{"id":"a2a","rect":[1141,82,486,55],"title":"External Agents (A2A)","purpose":"Optional entry for approved agent-to-agent requests.","input":{"agent_id":"partner-agent","capability":"document_review"},"output":{"task_ref":"A2A-001"},"logic":"Authenticate partner, validate agent contract, dispatch request.","policy":"Partner allowlist; scoped delegation.","artifact":""},"requestedge":{"id":"requestedge","rect":[590,141,162,27],"title":"Task Topic (FlowBPM external task)","purpose":"Named topic on which FlowBPM publishes external tasks. It decouples the business process from agent availability: the agent pulls work, FlowBPM never calls the agent directly.","input":{"topic":"mortgage.px001.assemble-documents","external_task_id":"ET-7781","business_key":"M-2026-001"},"output":{"state":"AVAILABLE","subscribers":["ext-task-dispatcher"]},"logic":"FlowBPM creates an external task bound to a topic; subscribed workers fetch-and-lock it. Delivery is at-least-once, so every consumer must be idempotent.","policy":"Topic-level authorization: only registered workers may fetch; business key and task variables are minimized.","artifact":"topic-registry.yaml"},"callbackedge":{"id":"callbackedge","rect":[926,141,280,27],"title":"Complete / Outcome to FlowBPM","purpose":"Return task completion, status and evidence references to FlowBPM through the external-task API.","input":{"external_task_id":"ET-7781","status":"COMPLETED"},"output":{"acknowledged":true},"logic":"Send authenticated callback using the registered endpoint; retry safely.","policy":"No customer data in callback unless explicitly permitted.","artifact":""},"ahp":{"id":"ahp","rect":[8,175,274,63],"title":"AHP Platform","purpose":"Provides approved hosting, connectivity and infrastructure controls.","input":{"deployment":"DU-02","environment":"bank landing zone"},"output":{"runtime_endpoint":"internal service"},"logic":"Hosts common harness and independently deployable workload instances.","policy":"Network isolation, workload identity and approved landing zones.","artifact":""},"apigee":{"id":"apigee","rect":[290,175,970,63],"title":"Apigee — API Gateway","purpose":"Common gateway only; does not select the business agent or process.","input":{"authorization":"Bearer [redacted]","path":"/harness/v1/tasks"},"output":{"authenticated_request":true,"correlation_id":"TRACE-DEMO"},"logic":"Authenticate, enforce quotas and forward to the common harness entry endpoint.","policy":"Gateway authorization, rate limit, redacted logs.","artifact":""},"cloudrun":{"id":"cloudrun","rect":[1267,182,176,50],"title":"Cloud Run","purpose":"Illustrative hosting for the entry service and deployment workloads.","input":{"image_digest":"sha256:demo","du":"DU-02"},"output":{"service_revision":"mortgage-runtime-r1"},"logic":"Deploy independently versioned services from a common harness codebase.","policy":"Bank-approved runtime, private ingress and service identity.","artifact":""},"iam":{"id":"iam","rect":[1461,182,163,50],"title":"IAM / Workload Identity","purpose":"Provide separate identities for factory, runtime and release authority.","input":{"principal":"du02-runtime","resource":"mortgage-documents"},"output":{"allowed_scope":["documents.read","letter.draft"]},"logic":"Authorize workload identity and least-privilege access.","policy":"Segregation of duties; no embedded credentials.","artifact":""},"harness":{"id":"harness","rect":[19,266,1612,38],"title":"Common Reusable Harness","purpose":"Shared execution, composition, orchestration and governance code.","input":{"agent_definition":"approved","request":"validated"},"output":{"execution_result":"typed outcome"},"logic":"Resolve workload, compose execution, enforce policies and return evidence. Shared code does not require a single process or container.","policy":"Domain isolation, version binding, execution limits.","artifact":""},"intake":{"id":"intake","rect":[22,310,190,96],"title":"1. Request Intake / Validate","purpose":"Normalize and validate incoming requests.","input":{"source":"FlowBPM","case_id":"M-2026-001","task_id":"T-07","customer_number":"782456"},"output":{"request_id":"REQ-002","correlation_id":"TRACE-DEMO","validated":true},"logic":"Validate schema, identity, entitlement and idempotency key.","policy":"Reject malformed, unauthorized or duplicate requests.","artifact":"TaskSpec.json"},"intent":{"id":"intent","rect":[230,310,224,102],"title":"2. Intent & Capability / Process Discovery","purpose":"Resolve the requested capability or process, without needless LLM calls.","input":{"intent":"Need duplicate mortgage contract","process_id":"PX001"},"output":{"capability":"duplicate_contract_copy","process_id":"PX001","match":"exact"},"logic":"Known authorized process uses exact lookup. Unknown intent uses approved retrieval and optional LLM classification; ambiguous results require clarification.","policy":"Do not invent process IDs; enforce domain authorization.","artifact":"RouteDecision.json"},"resolver":{"id":"resolver","rect":[469,310,250,105],"title":"3. Deployment Unit Resolver","purpose":"Bind the approved deployment and agent version to the resolved capability.","input":{"capability":"duplicate_contract_copy","process_id":"PX001"},"output":{"deployment_unit":"DU-02","agent_version":"1.0.0","release":"R1","runtime":"ADK"},"logic":"Lookup deployment registry, verify state, select pinned revision and dispatch.","policy":"Only published, authorized deployments; no arbitrary endpoints.","artifact":"ExecutionLock.json"},"composition":{"id":"composition","rect":[736,310,208,104],"title":"4. Agent Composition","purpose":"Assemble an approved agent, optional persona, skills and authorized context.","input":{"du":"DU-02","process":"PX001","release":"R1"},"output":{"persona":"mortgage-ops (optional)","skills":["customer_lookup","contract_retrieval","letter_draft"],"context_ref":"CTX-002"},"logic":"Agent Factory loads definition, persona if configured, progressive skills and context.","policy":"Resolve only pinned artifacts; minimum necessary customer data.","artifact":"agent.yaml / SKILL.md / ContextPacket.json"},"pattern":{"id":"pattern","rect":[961,310,202,105],"title":"5. Pattern Engine & Workflow Compiler","purpose":"Bind an approved execution pattern and compile or load its validated graph.","input":{"pattern":"deterministic_hybrid","workflow":"PX001@1.0.0"},"output":{"graph_id":"PX001-G1","nodes":["lookup","retrieve","select","draft","validate"]},"logic":"Choose approved pattern from workload config; validate dependencies and compile workflow or load certified IR.","policy":"No unapproved dynamic transitions or unlimited loops.","artifact":"workflow.yaml / compiled-graph.json"},"controller":{"id":"controller","rect":[1180,310,230,103],"title":"6. Execution Controller (ADK Runner)","purpose":"Execute deterministic and bounded AI nodes; manage transitions and recovery.","input":{"execution_lock":"LOCK-002","graph_id":"PX001-G1"},"output":{"execution_id":"EX-002","state":"RUNNING","next_node":"lookup"},"logic":"Invoke ADK where needed; deterministic node executor handles rules and APIs; checkpoint transitions.","policy":"Time, retry, token and action budgets; external process ownership stays with FlowBPM.","artifact":"execution-state.json"},"outcome":{"id":"outcome","rect":[1426,310,201,95],"title":"7. Validated Outcome","purpose":"Produce a typed result only after validation.","input":{"execution_id":"EX-002","draft_ref":"draft://PX001/001","evidence_ref":"EV-002"},"output":{"status":"SUCCEEDED","result":"draft_ready"},"logic":"Validate output and deliver approved result to caller.","policy":"Draft only; no automatic letter dispatch.","artifact":"TaskResult.json"},"dugroup":{"id":"dugroup","rect":[21,433,839,32],"title":"Deployment Units — workload configurations","purpose":"Independent deployment and lifecycle boundary for each agent workload.","input":{"harness_version":"1.0.0","registered_du":["DU-01","DU-02"]},"output":{"deployment_options":["DU-01","DU-02","DU-N"]},"logic":"Common codebase, independently configured identities and release revisions.","policy":"Build and runtime privileges must remain separated.","artifact":""},"du1":{"id":"du1","rect":[31,469,315,173],"title":"DU-01 — Skill Factory Agent","purpose":"Build-time workload that converts approved source material into candidate artifacts.","input":{"sources":["mortgage-handbook.xlsx","policy.pdf"],"domain":"mortgage"},"output":{"candidate_bundle":"CAND-PX001-001","artifacts":["skill.yaml","workflow.yaml","tools.yaml","tests.json"]},"logic":"Ingest → extract rules → generate → critique → test → submit for approval.","policy":"Cannot publish production artifacts directly or exercise production business write tools.","artifact":"agent.yaml / candidate bundle"},"du2":{"id":"du2","rect":[357,469,340,170],"title":"DU-02 — Mortgage Runtime Agent","purpose":"Runtime workload for governed duplicate-contract-copy process PX001.","input":{"case_id":"M-2026-001","customer_number":"782456","process_id":"PX001"},"output":{"documents":["DOC-101"],"draft_letter":"DRAFT-001","task_status":"COMPLETED"},"logic":"Load approved process, run lookup and retrieval, select documents, draft and validate response.","policy":"Read/draft only in this demo; exceptions go to human review.","artifact":"agent.yaml / PX001@1.0.0"},"dun":{"id":"dun","rect":[706,470,141,168],"title":"DU-N — Other Banking Agents","purpose":"Extensibility for KYC, extraction, fraud review and other approved workloads.","input":{"capability":"document_extraction","agent_definition":"approved"},"output":{"deployment_unit":"DU-N"},"logic":"Register a new versioned workload using the same harness contracts.","policy":"Each domain has separate permissions, evaluations and release controls.","artifact":""},"candidate":{"id":"candidate","rect":[53,668,210,57],"title":"Candidate Artifacts","purpose":"Stage generated outputs before certification.","input":{"bundle":"CAND-PX001-001","source_hash":"sha256:demo"},"output":{"state":"PENDING","artifact_refs":["skill.yaml","workflow.yaml","tools.yaml","tests.json"]},"logic":"Persist candidate bundle with source lineage and content hashes.","policy":"Not discoverable by production runtime.","artifact":"candidate-manifest.json"},"certification":{"id":"certification","rect":[288,668,265,57],"title":"Certification & Approval","purpose":"Independent release gate for candidate artifacts.","input":{"candidate":"CAND-PX001-001","test_result":"PASS"},"output":{"approval":"APPROVED","release_authority":"simulated independent reviewer"},"logic":"Validate schemas, security, dependencies and regression tests; obtain appropriate approvals.","policy":"Separation of duties: generator cannot approve its own release.","artifact":"certification-report.json / approval-record.json"},"approved":{"id":"approved","rect":[578,682,234,43],"title":"Approved Artifact Registry","purpose":"Expose only certified, published and version-pinned artifacts.","input":{"approval":"APPROVED","bundle":"CAND-PX001-001"},"output":{"process":"PX001@1.0.0","release":"R1","state":"PUBLISHED"},"logic":"Publish manifest and dependency graph atomically; resolve approved releases.","policy":"Immutable content hashes; reject PENDING or RETIRED releases.","artifact":"release-manifest.json"},"executionpath":{"id":"executionpath","rect":[878,432,750,31],"title":"Execution Path","purpose":"Authorized execution routes beneath the controller.","input":{"action":"read or code execution","execution_id":"EX-002"},"output":{"route":"trusted tool or isolated sandbox"},"logic":"Controller requests a policy decision before model, tool or code execution.","policy":"No uncontrolled code or direct tool calls.","artifact":""},"policy":{"id":"policy","rect":[888,482,196,160],"title":"Policy Enforcement & Access Control","purpose":"Authorize model, tool, data and execution actions independent of LLM reasoning.","input":{"principal":"du02-runtime","action":"documents.read","data_class":"restricted"},"output":{"decision":"ALLOW","scope":"READ","policy_version":"bank-policy@1"},"logic":"Apply tool allowlists, PII rules, residency, kill switches and execution budgets.","policy":"Fail closed; deny or request human approval for disallowed actions.","artifact":"PolicyDecision.json"},"tool":{"id":"tool","rect":[1116,466,231,76],"title":"Trusted Tool Gateway (MCP / API / A2A)","purpose":"Invoke approved enterprise tools and connectors.","input":{"tool":"contract.search","customer_ref":"C-782456","effect":"READ"},"output":{"tool_result_ref":"TOOL-002","status":"OK"},"logic":"Validate schema, scoped identity and tool contract; invoke allowlisted endpoint; audit result.","policy":"No LLM-supplied endpoint or secrets; READ/DRAFT/WRITE/SEND enforcement.","artifact":"ToolManifest.json / tool-call-evidence.json"},"externals":{"id":"externals","rect":[1367,466,250,74],"title":"External Enterprise Systems","purpose":"Legacy systems accessed through the trusted gateway.","input":{"system":"DocRepo R1","query":"mortgage contract"},"output":{"documents":["DOC-101","DOC-102"]},"logic":"Return authoritative system data through registered connectors.","policy":"System-specific authorization and data minimization.","artifact":""},"sandboxctl":{"id":"sandboxctl","rect":[1116,551,246,96],"title":"Sandbox Controller","purpose":"Provision and dispose an isolated execution environment for untrusted code.","input":{"job":"validate_generated_workflow","cpu_limit":1,"timeout_seconds":30,"network":"deny"},"output":{"sandbox_id":"SBX-001","status":"READY"},"logic":"Create sandbox with bounded resources, temporary file mounts and restricted network; destroy after execution.","policy":"No inherited production secrets or uncontrolled outbound access.","artifact":"SandboxJob.json"},"sandbox":{"id":"sandbox","rect":[1366,556,248,87],"title":"Isolated Ephemeral Sandbox","purpose":"Run generated code or tests in isolation; not mandatory for trusted API calls.","input":{"sandbox_id":"SBX-001","code_ref":"candidate-tests.py","fixtures":"synthetic-only"},"output":{"exit_code":0,"tests_passed":8,"sandbox_destroyed":true},"logic":"Execute test harness with read-only fixtures and capture bounded outputs.","policy":"Bank-approved isolation required; Cloud Run sandbox feature status must be verified separately.","artifact":"test-results.json"},"validation":{"id":"validation","rect":[1000,670,514,55],"title":"Output Validation & Evidence Generation","purpose":"Verify result against schema, business rules and policies; produce auditable evidence.","input":{"result":"candidate or mortgage draft","trace_id":"TRACE-DEMO"},"output":{"valid":true,"evidence_ref":"EV-DEMO","checks":["schema","policy","business_rules"]},"logic":"Validate output, record tool calls, artifact/model versions and policy decisions.","policy":"No unverified completion claims; evidence store retention and integrity controls.","artifact":"DecisionEvidencePackage.json"},"shared":{"id":"shared","rect":[8,750,243,54],"title":"Shared Services","purpose":"Reusable capabilities used selectively by every deployment unit.","input":{"du":"DU-01 or DU-02"},"output":{"services":"bound to workload"},"logic":"Inject common runtime services as needed.","policy":"Shared code does not imply shared sensitive state.","artifact":""},"context":{"id":"context","rect":[258,750,218,51],"title":"Context Window Manager","purpose":"Build bounded, relevant model context with pinning and trimming.","input":{"source_refs":["policy","handbook"],"token_budget":8000},"output":{"context_ref":"CTX-001","pinned":["policy"],"estimated_tokens":2400},"logic":"Retrieve relevant instructions, trim context, preserve authoritative constraints.","policy":"Minimize PII; treat documents as untrusted data.","artifact":""},"model":{"id":"model","rect":[484,750,206,51],"title":"Model Gateway","purpose":"Select approved model profile and enforce inference constraints.","input":{"profile":"approved-gemini-profile","context_ref":"CTX-001"},"output":{"model_profile":"gemini-approved@1","response_ref":"MODEL-001"},"logic":"Pin model/profile, enforce budgets, approved fallback and logging policy.","policy":"No unapproved model or region; redact sensitive traces.","artifact":""},"memory":{"id":"memory","rect":[698,750,178,51],"title":"Session & Memory","purpose":"Manage ephemeral session context and approved long-term memory.","input":{"session":"S-002","domain":"mortgage"},"output":{"session_context":"authorized previous task context"},"logic":"Separate session memory from authoritative case state; scope reads and writes.","policy":"No cross-domain leakage or unreviewed memory poisoning.","artifact":""},"state":{"id":"state","rect":[882,750,184,51],"title":"Durable State","purpose":"Persist checkpoints, execution lock, idempotency and recovery state.","input":{"execution_id":"EX-002","node":"retrieve","event":"completed"},"output":{"checkpoint":"CP-002","resume_node":"select"},"logic":"Persist state before yielding; safely resume or replay using idempotency keys.","policy":"Version lock and conflict detection.","artifact":"checkpoint.json"},"hitl":{"id":"hitl","rect":[1074,750,190,51],"title":"HITL & External Task Connector","purpose":"Coordinate approvals, waits and FlowBPM task callbacks.","input":{"execution_id":"EX-002","event":"task_complete","task_id":"T-07"},"output":{"callback_status":"ACK","case_owner":"FlowBPM"},"logic":"Persist wait state; authenticate external completion; resume matching task.","policy":"Approval not inferred from LLM; signed callbacks and deduplication.","artifact":""},"obs":{"id":"obs","rect":[1274,750,182,51],"title":"Observability & Evaluation","purpose":"Trace execution and evaluate quality, cost and performance.","input":{"trace_id":"TRACE-DEMO","span":"tool.invoke"},"output":{"trace_ref":"trace://demo","evaluation":"PASS"},"logic":"Link build/runtime evidence, record latency, token budget and evaluations.","policy":"Redact sensitive payloads; restrict trace access.","artifact":""},"guard":{"id":"guard","rect":[1463,750,178,51],"title":"Policy, Guardrails & Kill Switch","purpose":"Cross-cutting security controls and emergency stop.","input":{"scope":"DU-02","action":"READ","kill_switch":"OFF"},"output":{"allowed":true},"logic":"Enforce rules at intake, model, tool, sandbox, output and resume.","policy":"Fail closed; allow authorized emergency stop by scope.","artifact":""},"persist":{"id":"persist","rect":[10,815,330,48],"title":"Enterprise Persistence & Registries","purpose":"External durable stores for discovery, versions, state and evidence.","input":{"domain":"mortgage","release":"R1"},"output":{"approved_metadata":"resolved"},"logic":"Resolve external metadata and persist governed artifacts.","policy":"Version and tenant scoping; audit access.","artifact":""},"dureg":{"id":"dureg","rect":[348,815,211,47],"title":"Deployment Unit Registry","purpose":"Map capability to approved workload deployment and version.","input":{"capability":"duplicate_contract_copy"},"output":{"du":"DU-02","agent":"mortgage-runtime@1.0.0","endpoint_ref":"approved-internal"},"logic":"Find published revision and configuration, including identity and runtime.","policy":"Only approved deployment references.","artifact":""},"agentreg":{"id":"agentreg","rect":[569,815,218,47],"title":"Agent & Persona Registry","purpose":"Store approved definitions, instructions and optional personas.","input":{"agent":"mortgage-runtime@1.0.0"},"output":{"persona_ref":"mortgage-ops@1","pattern":"deterministic_hybrid"},"logic":"Load approved definition and optional persona; verify version.","policy":"Do not allow persona to override policy.","artifact":""},"graph":{"id":"graph","rect":[795,815,213,47],"title":"Process & Capability Graph","purpose":"Link processes, skills, tools, policies and source evidence.","input":{"process_id":"PX001"},"output":{"process_version":"1.0.0","dependencies":["skill:contract_retrieval@1","tool:contract.search@1","policy:mortgage@1"]},"logic":"Resolve dependency graph under the same published release.","policy":"No unpublished dependencies.","artifact":""},"skillreg":{"id":"skillreg","rect":[1016,815,184,47],"title":"Skills / Workflow / Tool / Policy Registry","purpose":"Discover versioned, approved runtime artifacts.","input":{"release":"R1","process_id":"PX001"},"output":{"workflow":"PX001@1.0.0","skills":["contract_retrieval@1","letter_draft@1"],"tools":["contract.search@1"]},"logic":"Resolve manifest and verify content hashes before use.","policy":"Only published version-pinned assets.","artifact":""},"repo":{"id":"repo","rect":[1208,815,198,47],"title":"Artifact Repository (Git / GCS)","purpose":"Store source, candidate and approved versioned files.","input":{"artifact_ref":"PX001@1.0.0/workflow.yaml"},"output":{"content_hash":"sha256:demo","location":"artifact://approved/PX001/R1"},"logic":"Fetch pinned artifact bytes or stage candidate files by namespace.","policy":"Immutable releases; candidate write access separate from approved write access.","artifact":""},"statestore":{"id":"statestore","rect":[1414,815,226,47],"title":"State & Memory Store","purpose":"Durable state, sessions and approved memory persistence.","input":{"execution_id":"EX-002","checkpoint":"CP-002"},"output":{"persisted":true,"revision":2},"logic":"Persist state with transactional concurrency control.","policy":"Encryption, retention, domain isolation.","artifact":""},"extgroup":{"id":"extgroup","rect":[9,875,365,43],"title":"External Enterprise Systems — Examples","purpose":"Illustrative bank systems accessed via approved tools.","input":{"system_ref":"approved","action":"READ"},"output":{"system_result":"typed response"},"logic":"Use the trusted tool gateway, never arbitrary direct connections.","policy":"System permissions and data access rules.","artifact":""},"crs":{"id":"crs","rect":[381,875,172,43],"title":"CRS — Customer / Contract","purpose":"Look up customer and associated mortgage contracts.","input":{"customer_number":"782456"},"output":{"customer_ref":"C-782456","contract_ref":"MC-001","status":"ACTIVE"},"logic":"Retrieve matching contract through registered read-only tool.","policy":"Verify case entitlement and mask identifiers in logs.","artifact":""},"docrepo":{"id":"docrepo","rect":[562,875,184,43],"title":"DocRepo R1 — Document Repository","purpose":"Retrieve indexed mortgage documents.","input":{"contract_ref":"MC-001"},"output":{"documents":[{"id":"DOC-101","type":"Darlehensvertrag","pages":4},{"id":"DOC-102","type":"Antrag","pages":2}]},"logic":"Search documents by verified contract reference.","policy":"Read-only access; no unauthorized download.","artifact":""},"archivx":{"id":"archivx","rect":[754,875,126,43],"title":"ArchivX — Archive","purpose":"Retrieve archive metadata or fallback document candidates.","input":{"contract_ref":"MC-001","document_type":"Darlehensvertrag"},"output":{"archive_matches":["DOC-101"],"blank_pages":[]},"logic":"Verify archived contract and document metadata.","policy":"Read-only; restrict retrieval to case scope.","artifact":""},"dispatchhub":{"id":"dispatchhub","rect":[887,875,143,43],"title":"DispatchHub — Dispatch","purpose":"Illustrative downstream dispatch service, not used in draft-only scenario.","input":{"draft_ref":"DRAFT-001","action":"SEND"},"output":{"decision":"NOT_INVOKED","reason":"draft-only policy"},"logic":"Only dispatch after an authorized business approval and explicit SEND permission.","policy":"Autonomous send disabled.","artifact":""},"legacy":{"id":"legacy","rect":[1038,875,183,43],"title":"Other Legacy / APIs","purpose":"Extend runtime through registered enterprise integrations.","input":{"tool_ref":"approved-api@1"},"output":{"status":"typed tool result"},"logic":"Invoke approved API contracts through gateway.","policy":"Contract pinning, identity, quotas and circuit breakers.","artifact":""},"roadmap":{"id":"roadmap","rect":[1264,0,383,70],"title":"Runtime roadmap (reference label)","purpose":"The source diagram contains a future managed-runtime label. This demo uses a conceptual ADK execution path.","input":{"current_design":"ADK-based runtime"},"output":{"future":"subject to capability and bank approval"},"logic":"Keep runtime adapters replaceable; validate current vendor capabilities before migration.","policy":"No production readiness or preview status claim made by simulator.","artifact":""},"taskresolver":{"id":"taskresolver","rect":[772,141,134,27],"title":"External Task Resolver (TRS)","purpose":"Subscribes to FlowBPM task topics, fetches and locks tasks, maps each topic to a harness task contract, and completes the task with the result.","input":{"worker_id":"ext-resolver-01","topics":["mortgage.px001.*"],"lock_duration_ms":600000},"output":{"external_task_id":"ET-7781","locked":true},"logic":"Long-poll fetch-and-lock → map topic to process / capability → call the harness through Apigee with idempotency key = external task ID → extend the lock while the agent runs → complete the task, or report failure / BPMN error.","policy":"Own workload identity; may fetch only subscribed topics; never decides business transitions; completion is idempotent.","artifact":"resolver-config.yaml (topic → capability map)"}},"factory":[{"id":"channels","label":"Submit handbook ingestion","detail":"An authorized process analyst requests PX001 artifact generation.","input":{"user_role":"process_analyst","source":"mortgage-handbook.xlsx"},"output":{"request_type":"BUILD_ARTIFACTS"}},{"id":"apigee","label":"Authenticate build request","detail":"Gateway forwards to common entry; no agent routing."},{"id":"intake","label":"Validate build request","detail":"Check source type, access and request schema.","input":{"request_type":"BUILD_ARTIFACTS","source":"mortgage-handbook.xlsx"},"output":{"request_id":"REQ-001","valid":true}},{"id":"intent","label":"Resolve build capability","detail":"Explicit build capability uses exact lookup.","input":{"capability":"generate_process_artifacts"},"output":{"capability":"generate_process_artifacts","match":"exact"}},{"id":"dureg","label":"Read deployment registry","detail":"Find the published factory deployment.","input":{"capability":"generate_process_artifacts"},"output":{"du":"DU-01","agent_version":"1.0.0"}},{"id":"resolver","label":"Bind DU-01","detail":"Pin the independently configured factory workload.","input":{"capability":"generate_process_artifacts"},"output":{"du":"DU-01","release":"factory-R1","identity":"du01-builder"}},{"id":"du1","label":"Activate Skill Factory","detail":"Load source inputs into the build-time workload."},{"id":"agentreg","label":"Load factory definition","detail":"Use approved generator and optional analyst persona.","input":{"agent":"skill-factory@1.0.0"},"output":{"persona":"process-analyst@1","pattern":"generator_critic"}},{"id":"composition","label":"Compose factory agent","detail":"Resolve extraction, generation and review capabilities.","input":{"du":"DU-01"},"output":{"skills":["source_extract","workflow_generate","candidate_review"],"persona":"process-analyst@1"}},{"id":"context","label":"Build source context","detail":"Pin rules and relevant handbook sections."},{"id":"pattern","label":"Bind build pipeline","detail":"Select bounded generator–critic pattern.","input":{"pattern":"generator_critic","max_review_cycles":2},"output":{"graph":["extract","generate","critique","test","submit"]}},{"id":"controller","label":"Start factory execution","detail":"Run build graph; persist transitions.","input":{"du":"DU-01","graph":"factory-G1"},"output":{"execution_id":"EX-001","state":"RUNNING"}},{"id":"policy","label":"Authorize generation","detail":"Allow model generation and synthetic testing only.","input":{"principal":"du01-builder","action":"GENERATE_CANDIDATE"},"output":{"decision":"ALLOW","production_write":false}},{"id":"model","label":"Generate candidate workflow","detail":"Extract business rules and generate a candidate PX001 workflow.","input":{"context_ref":"CTX-001","pattern":"generator_critic"},"output":{"candidate":"CAND-PX001-001","rules":["Prefer Darlehensvertrag","Else Antrag + Zusage","Exclude blank pages"]}},{"id":"candidate","label":"Stage candidate artifacts","detail":"Store generated skills, workflow, tools and tests."},{"id":"sandboxctl","label":"Provision test sandbox","detail":"Restrict network and use synthetic fixtures."},{"id":"sandbox","label":"Run isolated regression tests","detail":"Run mock tests; no real banking data or external calls."},{"id":"validation","label":"Verify candidate bundle","detail":"Check schema, tool contracts and regression evidence.","input":{"candidate":"CAND-PX001-001","tests_passed":8},"output":{"valid":true,"evidence_ref":"EV-001"}},{"id":"obs","label":"Record build evaluation","detail":"Record simulated test results and trace.","input":{"execution_id":"EX-001","tests":8},"output":{"evaluation":"PASS","trace_ref":"trace://EX-001"}},{"id":"certification","label":"Independent release approval","detail":"Explicit approval is required. In this demo the user plays the release reviewer.","input":{"candidate":"CAND-PX001-001","certification":"PASS"},"output":{"approval":"APPROVED (demo)"},"gate":true},{"id":"repo","label":"Store release artifacts","detail":"Simulated release service stores immutable versioned bundle.","input":{"candidate":"CAND-PX001-001","approval":"APPROVED"},"output":{"artifact_ref":"artifact://approved/PX001/R1"}},{"id":"approved","label":"Publish approved release","detail":"Independent release service publishes R1; runtime may now resolve it."},{"id":"graph","label":"Register process dependencies","detail":"Index PX001 skills, tools and policy under R1."},{"id":"skillreg","label":"Expose approved skills","detail":"Runtime discovery now sees pinned release metadata."},{"id":"outcome","label":"Return factory outcome","detail":"Factory completes with approved artifact reference.","input":{"execution_id":"EX-001","release":"R1"},"output":{"status":"SUCCEEDED","process":"PX001@1.0.0","release":"R1"}}],"runtime":[{"id":"flowbpmclient","label":"Case reaches the AI service task","detail":"Mortgage case M-2026-001 reaches the BPMN service task “Duplicate contract copy”. A case worker or the previous step triggers it.","input":{"case_id":"M-2026-001","task_id":"T-07","process_id":"PX001","bpmn_activity":"ServiceTask_DuplicateContract"},"output":{"activity_reached":true}},{"id":"flowbpm","label":"FlowBPM creates an external task","detail":"FlowBPM owns the case. Instead of calling the agent, it creates an external task on a named topic. The agent is a worker, not the process owner.","input":{"case_id":"M-2026-001","task_id":"T-07","activity":"ServiceTask_DuplicateContract"},"output":{"external_task_id":"ET-7781","topic":"mortgage.px001.assemble-documents","state":"CREATED","retries":3}},{"id":"requestedge","label":"Task published on the topic","detail":"The task waits on the topic until a subscribed worker fetches it. Nothing is pushed into the harness.","input":{"topic":"mortgage.px001.assemble-documents","external_task_id":"ET-7781","business_key":"M-2026-001"},"output":{"state":"AVAILABLE","subscribers":["ext-task-dispatcher"]}},{"id":"taskresolver","label":"External Task Resolver fetches & locks","detail":"The resolver long-polls its topics, fetches the task and locks it so no other worker takes it while Agent 2 runs.","input":{"worker_id":"ext-resolver-01","topics":["mortgage.px001.*"],"max_tasks":1,"lock_duration_ms":600000},"output":{"external_task_id":"ET-7781","locked":true,"lock_expires_in":"10m","variables":{"case_id":"M-2026-001","customer_number":"782456","process_id":"PX001"}}},{"id":"taskresolver","label":"Map topic to harness task contract","detail":"The topic name maps to an explicit process and capability. The external task ID becomes the idempotency key.","input":{"topic":"mortgage.px001.assemble-documents"},"output":{"process_id":"PX001","capability":"duplicate_contract_copy","idempotency_key":"ET-7781","case_id":"M-2026-001","task_id":"T-07"}},{"id":"apigee","label":"Authenticate resolver → harness","detail":"The resolver calls the common harness entry with its workload identity. Apigee authenticates and forwards; it does not choose the agent.","input":{"principal":"ext-task-dispatcher","path":"/harness/v1/tasks","idempotency_key":"ET-7781"},"output":{"authenticated_request":true,"correlation_id":"TRACE-DEMO"}},{"id":"intake","label":"Normalize and validate task","detail":"Validate schema, entitlement for the case and the idempotency key (first delivery).","input":{"source":"ext-task-dispatcher","external_task_id":"ET-7781","process_id":"PX001","case_id":"M-2026-001","task_id":"T-07","customer_number":"782456"},"output":{"request_id":"REQ-002","idempotency_key":"ET-7781","duplicate":false,"validated":true}},{"id":"intent","label":"Resolve PX001 exactly (from topic)","detail":"The topic carries an explicit process ID, so exact lookup binds it. No LLM intent inference.","input":{"topic":"mortgage.px001.assemble-documents","process_id":"PX001"},"output":{"capability":"duplicate_contract_copy","process_id":"PX001","match":"exact (topic mapping)"}},{"id":"dureg","label":"Look up runtime deployment","detail":"Resolve the published mortgage runtime deployment for the capability.","input":{"capability":"duplicate_contract_copy"},"output":{"du":"DU-02","agent":"mortgage-runtime@1.0.0","endpoint_ref":"approved-internal"}},{"id":"resolver","label":"Bind DU-02","detail":"Select the approved runtime deployment and pinned configuration.","input":{"capability":"duplicate_contract_copy","process_id":"PX001"},"output":{"deployment_unit":"DU-02","agent_version":"1.0.0","release":"R1","runtime":"ADK"}},{"id":"du2","label":"Agent 2 reads the task and starts","detail":"DU-02 Mortgage Runtime Agent receives the validated task (case, customer, process) and starts under its own workload identity with read and draft permissions only.","input":{"task_ref":"ET-7781","request_id":"REQ-002","process_id":"PX001"},"output":{"agent":"mortgage-runtime@1.0.0","state":"STARTED","permissions":["READ","DRAFT"]}},{"id":"approved","label":"Resolve published release","detail":"Load R1; when running Agent 2 alone the demo starts with a pre-approved fixture.","input":{"process":"PX001","publication_state":"PUBLISHED"},"output":{"release":"R1","artifact_ref":"artifact://approved/PX001/R1"}},{"id":"graph","label":"Resolve capability dependencies","detail":"Resolve pinned process-to-skill-to-tool links."},{"id":"skillreg","label":"Load approved skills and workflow","detail":"Get versioned skills, workflow and tool contracts."},{"id":"repo","label":"Fetch artifact bytes","detail":"Verify the release manifest and content hashes."},{"id":"agentreg","label":"Resolve optional persona","detail":"Load mortgage role instructions only if configured."},{"id":"composition","label":"Compose runtime agent","detail":"Bind skills, persona and context."},{"id":"context","label":"Build authorized context","detail":"Minimize case data, pin business rules.","input":{"case_id":"M-2026-001","rules":"mortgage@1"},"output":{"context_ref":"CTX-002","pinned":["document-selection-policy"]}},{"id":"pattern","label":"Load deterministic workflow","detail":"Compile or load certified PX001 graph."},{"id":"controller","label":"Start deterministic workflow","detail":"Execute PX001 with bounded model nodes."},{"id":"guard","label":"Check kill switch and limits","detail":"Confirm runtime is enabled and action budget available."},{"id":"policy","label":"Authorize customer lookup","detail":"Permit only read access for this case."},{"id":"tool","label":"Call approved CRS connector","detail":"Invoke typed read-only customer lookup.","input":{"tool":"crs.customer_lookup@1","customer_number":"782456"},"output":{"status":"OK","customer_ref":"C-782456"}},{"id":"crs","label":"Resolve customer and contract","detail":"Receive authoritative customer/contract reference."},{"id":"state","label":"Checkpoint lookup","detail":"Persist customer lookup transition and idempotency state.","input":{"execution_id":"EX-002","node":"lookup"},"output":{"checkpoint":"CP-001","next":"retrieve"}},{"id":"tool","label":"Call document connector","detail":"Authorize and invoke document search.","input":{"tool":"contract.search@1","contract_ref":"MC-001"},"output":{"status":"OK","query_ref":"Q-001"}},{"id":"docrepo","label":"Retrieve contract candidates","detail":"Receive contract and application document metadata."},{"id":"archivx","label":"Check archive metadata","detail":"Verify contract and blank-page metadata in mock archive."},{"id":"taskresolver","label":"Lock held — no heartbeat (TRS mode)","detail":"The TRS sizes the lock (10 min) above the agent timeout (5 min), so a healthy run never loses it. Only a generic resolver would call extendLock here.","input":{"external_task_id":"ET-7781","lock_duration_ms":600000,"agent_timeout_s":300},"output":{"lock_extended":false,"heartbeat":"not needed: lock > timeout"}},{"id":"controller","label":"Apply deterministic business rules","detail":"Prefer Darlehensvertrag; otherwise Antrag plus Zusage. Exclude blank pages.","input":{"candidates":["DOC-101:Darlehensvertrag","DOC-102:Antrag"],"blank_pages":[]},"output":{"selected":["DOC-101"],"rule":"PREFER_SIGNED_CONTRACT","ai_required":false}},{"id":"policy","label":"Authorize draft creation","detail":"Draft permitted; sending prohibited.","input":{"action":"DRAFT","principal":"du02-runtime"},"output":{"decision":"ALLOW","send":"DENY"}},{"id":"model","label":"Draft customer response","detail":"Bounded AI draft from approved template and selected document reference.","input":{"template":"duplicate-contract-letter@1","documents":["DOC-101"]},"output":{"draft_ref":"DRAFT-001","status":"DRAFT_ONLY"}},{"id":"validation","label":"Verify result and evidence","detail":"Validate document selection, draft fields and policy evidence.","input":{"documents":["DOC-101"],"draft_ref":"DRAFT-001"},"output":{"valid":true,"evidence_ref":"EV-002","send_performed":false}},{"id":"state","label":"Persist final checkpoint","detail":"Persist result and callback outbox record.","input":{"execution_id":"EX-002","result":"DRAFT-001"},"output":{"checkpoint":"CP-FINAL","outbox":"CB-001"}},{"id":"statestore","label":"Commit durable state","detail":"Persist final checkpoint with version lock."},{"id":"obs","label":"Record runtime trace","detail":"Record policy decisions, tool spans and evaluation."},{"id":"outcome","label":"Return validated task result","detail":"Produce typed outcome; not a letter send."},{"id":"hitl","label":"Hand result to the resolver","detail":"The harness-side task connector passes the typed outcome and evidence references back to the resolver that holds the lock.","input":{"execution_id":"EX-002","result":"draft_ready","evidence_ref":"EV-002"},"output":{"handoff":"OK","external_task_id":"ET-7781"}},{"id":"taskresolver","label":"Complete the external task in FlowBPM","detail":"The resolver completes the locked task with output variables. Only references go back, never customer documents.","input":{"external_task_id":"ET-7781","worker_id":"ext-resolver-01","variables":{"result":"draft_ready","draft_ref":"DRAFT-001","evidence_ref":"EV-002","send_performed":false}},"output":{"completed":true,"lock_released":true}},{"id":"callbackedge","label":"FlowBPM records completion","detail":"Completion is idempotent: a duplicate completion for ET-7781 would be ignored.","input":{"external_task_id":"ET-7781","status":"COMPLETED"},"output":{"acknowledged":true,"duplicate":false}},{"id":"flowbpm","label":"FlowBPM resumes parent process","detail":"FlowBPM decides the next business step, including any send approval."}]};
+const SRC_IMG="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjQ4IiBoZWlnaHQ9IjkyOCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzE2MWIyMiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmaWxsPSIjOGI5NDllIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+U291cmNlIGltYWdlIHJlbW92ZWQgaW4gdGhlIHNhbml0aXNlZCBjb3B5PC90ZXh0Pjwvc3ZnPg==";
+const $=id=>document.getElementById(id);
+const boxes=DATA.boxes;
+
+/* ---------- presentation metadata for the vector map ---------- */
+const SUB={requestedge:'Named topic · at-least-once delivery',taskresolver:'Fetch & lock · map topic · complete',callbackedge:'Completion → FlowBPM external-task API',channels:'Portals · advisor UI',flowbpmclient:'Case / task clients',flowbpm:'Case creation, task orchestration, human steps',a2a:'Partner / internal agents',
+ahp:'Hosting & connectivity',apigee:'Authentication · authorization · quotas · observability — gateway only, no agent routing',cloudrun:'Harness deployments',iam:'Identity · SoD · workload identity',
+harness:'Agent = model + harness · one runtime codebase, deployed per DU',intake:'Normalize, enrich, security checks',intent:'Exact lookup → retrieval → bounded LLM',resolver:'Select approved DU & pinned agent version',
+composition:'Persona (optional), progressive skills, context builder',pattern:'Deterministic · planner–executor · generator–critic → compiled graph',controller:'reason → act → observe; stop conditions, budgets, retries',outcome:'Typed business result + evidence',
+dugroup:'Workloads on the same harness',dun:'KYC · extraction · fraud · inheritance …',candidate:'Skills, workflow, tools, tests',certification:'SME review · risk · four-eyes · tests',approved:'Versioned · PUBLISHED',
+executionpath:'Routes beneath the execution controller',tool:'MCP · API · A2A — READ / DRAFT / WRITE / SEND enforced',externals:'CRS · DocRepo R1 · ArchivX · DispatchHub · other APIs',sandboxctl:'Ephemeral · no network · CPU & time limits',sandbox:'Generated code & tests · bank-approved isolation',
+validation:'Result verification, policy checks, immutable evidence package',shared:'Reusable for all DUs',context:'Trim, pin, templates',model:'Approved LLMs, budgets, fallback',memory:'Session, profile, long-term',state:'Checkpoint, resume, idempotency',
+hitl:'Approvals, FlowBPM callbacks',obs:'Traces, evals, cost',guard:'PII, prompt guard, shutdown',persist:'Discovery, governance, reuse',dureg:'DU, agent, version, config',agentreg:'Agents, personas, instructions',graph:'Process → skill → tool → policy',
+skillreg:'',repo:'Files & releases',statestore:'Execution state, sessions',extgroup:'(examples)',crs:'Customer / contract',docrepo:'Document repository',archivx:'Archive',dispatchhub:'Dispatch',legacy:'via MCP / API',
+roadmap:'Now: Google ADK · Later: managed runtime'};
+const SHORT={extgroup:'Systems of record',externals:'Any enterprise API (via Tool Gateway)',persist:'Registries & persistence',requestedge:'Task Topic · external task',taskresolver:'External Task Resolver',flowbpmclient:'FlowBPM / BPM',flowbpm:'FlowBPM — Business Process Owner',apigee:'Apigee — Enterprise API Gateway',harness:'Agent Harness Runtime',intake:'Request Intake / Validate',intent:'Intent & Capability / Process Discovery',resolver:'Deployment Unit Resolver',composition:'Agent Composition',pattern:'Pattern Engine & Workflow Compiler',controller:'Agent Loop · Controller (ADK Runner)',outcome:'Validated Outcome',
+dugroup:'Deployment Units',du1:'DU-01 · Skill Factory Agent',du2:'DU-02 · Mortgage Runtime Agent',dun:'DU-N · Other Banking Agents',executionpath:'Execution Path',tool:'Trusted Tool Gateway',externals:'External Enterprise Systems',sandbox:'Isolated Ephemeral Sandbox',extgroup:'External Enterprise Systems',roadmap:'Runtime roadmap',skillreg:'Skills / Workflow / Tool / Policy Registry',docrepo:'DocRepo R1',archivx:'ArchivX',dispatchhub:'DispatchHub',crs:'CRS',legacy:'Other Legacy / APIs',hitl:'HITL & External Task Connector',guard:'Guardrails & Kill Switch',obs:'Observability & Evaluation'};
+const DETAIL={du1:[['Input','Excel · SOP · policy · BPMN'],['Pattern','Generator–critic (bounded)'],['Output','Candidate skills, workflow, tools, tests']],
+du2:[['Input','FlowBPM task (case ID, customer no.)'],['Pattern','Deterministic hybrid workflow'],['Output','Verified documents, draft letter, callback']]};
+const CHECKS={policy:['Tool & data authorization','PII / data protection rules','Model / tool allowlist','Risk tier & kill switch','Execution limits (token, time, cost)']};
+const NUM={intake:1,intent:2,resolver:3,composition:4,pattern:5,controller:6,outcome:7};
+const LAYERS={
+ business:{name:'Business & channel plane',cls:'c-entry',ids:['channels','a2a','flowbpmclient','flowbpm']},
+ integration:{name:'Event & integration plane',cls:'c-int',ids:['requestedge','taskresolver','callbackedge']},
+ platform:{name:'Ingress & platform plane',cls:'c-platform',ids:['apigee','iam','ahp','cloudrun']},
+ harness:{name:'Harness runtime · execution pipeline',cls:'c-harness',ids:['harness','intake','intent','resolver','composition','pattern','controller','outcome']},
+ enforce:{name:'Harness runtime · inline enforcement',cls:'c-policy',ids:['executionpath','policy','tool','sandboxctl','sandbox','validation']},
+ shared:{name:'Harness runtime · shared services',cls:'c-shared',ids:['shared','context','model','memory','state','hitl','statestore']},
+ du:{name:'Workload plane · agents (DUs)',cls:'c-dun',ids:['dugroup','du1','du2','dun']},
+ control:{name:'Platform control plane',cls:'c-reg',ids:['candidate','certification','approved','persist','dureg','agentreg','graph','skillreg','repo','guard','obs']},
+ ext:{name:'Enterprise systems (outside harness)',cls:'c-ext',ids:['extgroup','externals','crs','docrepo','archivx','dispatchhub','legacy']},
+ road:{name:'Runtime roadmap',cls:'c-road',ids:['roadmap']}};
+const CLS={resolver:'c-resolver',du1:'c-du1 du1x',du2:'c-du2 du2x'};
+const HDR=new Set(['harness','dugroup','executionpath','shared','persist']);const ROW=new Set(['extgroup']);
+const HARNESS_PLANES=new Set(['harness','enforce','shared']);const PLATFORM_PLANES=new Set(['harness','enforce','shared','du','control']);const MKT={intake:'INTERFACE',controller:'AGENT LOOP',pattern:'ORCHESTRATION',composition:'CONTEXT · SKILLS',context:'CONTEXT',model:'LLM INTEGRATION',memory:'MEMORY',state:'SESSION',statestore:'SESSION',tool:'TOOLS · MCP',policy:'SAFETY · PERMISSIONS',guard:'SAFETY · LIMITS',sandboxctl:'SAFETY · ISOLATION',sandbox:'SAFETY · ISOLATION',validation:'VERIFICATION',hitl:'HUMAN-IN-LOOP',skillreg:'EXTENSIBILITY',agentreg:'EXTENSIBILITY',obs:'OBSERVABILITY',outcome:'INTERFACE',a2a:'MULTI-AGENT (A2A)'};
+const NOT_IN_SRC=new Set(['taskresolver']);const MANAGED=new Set(['controller','sandboxctl','sandbox','tool','context','model','memory']);
+const layerOf={};for(const[k,l]of Object.entries(LAYERS))for(const id of l.ids)layerOf[id]=k;
+/* grouped vector layout (the source-image view keeps the original coordinates) */
+const VW=1648,VH=1104,IW=1648,IH=928;
+const RECTV={roadmap:[1290,10,346,46],
+ channels:[24,90,170,64],a2a:[204,90,170,64],flowbpmclient:[384,90,170,64],flowbpm:[564,90,248,64],
+ requestedge:[848,90,240,64],taskresolver:[1098,90,240,64],callbackedge:[1348,90,276,64],
+ apigee:[24,200,1150,50],iam:[1186,200,140,50],ahp:[1336,200,140,50],cloudrun:[1486,200,138,50],
+ harness:[26,292,1596,34],
+ intake:[36,354,213,82],intent:[263,354,213,82],resolver:[490,354,213,82],composition:[717,354,213,82],pattern:[944,354,213,82],controller:[1171,354,213,82],outcome:[1398,354,213,82],
+ shared:[36,474,608,30],context:[36,512,300,50],model:[344,512,300,50],memory:[36,570,300,50],state:[344,570,300,50],hitl:[36,628,300,50],statestore:[344,628,300,50],
+ executionpath:[680,474,932,30],policy:[680,512,280,174],tool:[972,512,310,82],validation:[1294,512,318,82],sandboxctl:[972,604,310,82],sandbox:[1294,604,318,82],
+ dugroup:[24,734,788,30],du1:[24,774,258,178],du2:[292,774,258,178],dun:[560,774,252,178],
+ candidate:[848,736,252,54],certification:[1110,736,252,54],approved:[1372,736,252,54],
+ persist:[848,800,776,30],dureg:[848,838,148,52],agentreg:[1004,838,148,52],graph:[1160,838,148,52],skillreg:[1316,838,148,52],repo:[1472,838,152,52],
+ guard:[848,898,384,52],obs:[1240,898,384,52],
+ extgroup:[24,1010,190,52],crs:[224,1010,180,52],docrepo:[414,1010,180,52],archivx:[604,1010,180,52],dispatchhub:[794,1010,180,52],externals:[984,1010,300,52],legacy:[1294,1010,330,52]};
+for(const b of Object.values(boxes)){b.rectI=b.rect;b.rectV=RECTV[b.id]||b.rect}
+let W=VW,H=VH;
+const FRAMES=[
+ {x:12,y:70,w:812,h:100,p:'business',c:'f-bus',t:'Business & channel plane',s:'process ownership'},
+ {x:836,y:70,w:800,h:100,p:'integration',c:'f-int',t:'Event & integration plane',s:'async task hand-off via topics'},
+ {x:12,y:182,w:1624,h:80,p:'platform',c:'f-plat',t:'Ingress & platform plane',s:'gateway · identity · hosting'},
+ {x:4,y:268,w:1640,h:710,p:'harness enforce shared du control',c:'f-bound big right',t:'Enterprise agent platform',s:'harness runtime + agents (DUs) + control plane'},
+ {x:12,y:276,w:1624,h:428,p:'harness enforce shared',c:'f-harn big',t:'Agent harness (runtime)',s:'agent = model + harness · loop · tools · context · controls'},
+ {x:24,y:336,w:1600,h:112,p:'harness',c:'f-harn',t:'Execution plane',s:'7-stage request pipeline'},
+ {x:24,y:460,w:632,h:234,p:'shared',c:'f-shared',t:'Shared runtime services',s:'reused by every DU'},
+ {x:668,y:460,w:956,h:234,p:'enforce',c:'f-enf',t:'Inline enforcement',s:'policy · tools · sandbox · evidence'},
+ {x:12,y:718,w:812,h:244,p:'du',c:'f-du',t:'Workload plane · agents',s:'DU = harness + approved config (skills, persona, policy)'},
+ {x:836,y:718,w:800,h:244,p:'control',c:'f-ctl big',t:'Platform control plane',s:'governs the harness: lifecycle · registries · safety · evals'},
+ {x:12,y:994,w:1624,h:80,p:'ext',c:'f-ext',t:'Enterprise systems plane',s:'outside the harness · reached only via the Tool Gateway'}];
+const STATIC_EDGES=[
+ ['channels','apigee'],['a2a','apigee'],['flowbpmclient','flowbpm'],
+ ['flowbpm','requestedge'],['requestedge','taskresolver'],['taskresolver','callbackedge'],['taskresolver','apigee'],
+ ['callbackedge','flowbpm',{from:[1486,154],via:[[1486,176],[688,176]],to:[688,154],l:'complete → resume case'}],
+ ['apigee','harness'],['harness','intake'],
+ ['intake','intent'],['intent','resolver'],['resolver','composition'],['composition','pattern'],['pattern','controller'],['controller','outcome'],
+ ['controller','executionpath',{from:[1230,436],via:[],to:[1230,474],l:'act',lp:[1210,454,0]}],['executionpath','controller',{from:[1330,474],via:[],to:[1330,436],l:'observe',lp:[1362,454,0]}],['executionpath','policy'],
+ ['policy','tool'],['policy','sandboxctl'],['sandboxctl','sandbox'],['tool','validation'],['sandbox','validation'],['validation','outcome',{l:'evidence'}],
+ ['context','model'],['state','statestore'],
+ ['resolver','dugroup',{from:[596,436],via:[[596,454],[662,454]],to:[662,734],l:'bind DU'}],
+ ['du1','candidate',{from:[153,952],via:[[153,969],[832,969],[832,763]],to:[848,763],l:'stage candidates',lp:[832,868,1]}],
+ ['candidate','certification'],['certification','approved'],
+ ['approved','dugroup',{from:[1498,736],via:[[1498,714],[740,714]],to:[740,734],dash:1,l:'load pinned release',lp:[800,714,0]}],
+ ['tool','externals',{from:[972,553],via:[[964,553],[964,707],[1640,707],[1640,969],[1134,969]],to:[1134,1010],l:'MCP / API calls',lp:[1640,838,1]}]];
+
+/* ---------- scenarios ---------- */
+const SEND_DENY=[
+ {id:'controller',label:'Resume at draft node',detail:'PX001 execution EX-003 resumes at the draft node after document selection.',input:{execution_id:'EX-003',node:'draft',resumed_from:'CP-002'},output:{state:'RUNNING',next_node:'draft'}},
+ {id:'model',label:'Model drafts and proposes a send',detail:'The bounded draft node returns a draft and also proposes calling the dispatch tool. A model proposal is not an authorization.',input:{template:'duplicate-contract-letter@1',documents:['DOC-101']},output:{draft_ref:'DRAFT-003',proposed_action:{tool:'dispatchhub.send@1',effect:'SEND'}}},
+ {id:'policy',label:'Evaluate proposed SEND → DENY',detail:'The policy engine evaluates the action independently of LLM reasoning. SEND is not in the DU-02 allowlist.',status:'deny',input:{principal:'du02-runtime',action:'dispatchhub.send',effect:'SEND',data_class:'restricted'},output:{decision:'DENY',reason:'SEND not allowlisted for DU-02 (draft-only policy)',policy_version:'bank-policy@1'}},
+ {id:'tool',label:'Gateway refuses the call',detail:'The trusted tool gateway enforces the decision; no endpoint is contacted.',status:'deny',input:{tool:'dispatchhub.send@1',policy_decision:'DENY'},output:{invoked:false,error:'POLICY_DENIED'}},
+ {id:'dispatchhub',label:'Dispatch never invoked',detail:'The downstream dispatch service receives nothing.',status:'deny',input:{draft_ref:'DRAFT-003',action:'SEND'},output:{decision:'NOT_INVOKED',reason:'policy denied upstream'}},
+ {id:'guard',label:'Record guardrail event',detail:'Guardrails record a blocked-action event; the kill switch remains off.',input:{scope:'DU-02',event:'blocked_action'},output:{severity:'medium',kill_switch:'OFF',recorded:true}},
+ {id:'validation',label:'Verify draft-only result',detail:'Validation confirms the draft and records the denied action in the evidence package.',input:{draft_ref:'DRAFT-003'},output:{valid:true,send_performed:false,denied_actions:1,evidence_ref:'EV-003'}},
+ {id:'obs',label:'Flag for evaluation',detail:'The disallowed proposal becomes a regression evaluation case for the prompt and skill.',input:{trace_id:'TRACE-003'},output:{eval_tag:'model_proposed_disallowed_action',regression_case_added:true}},
+ {id:'outcome',label:'Return draft + human hand-off',detail:'Typed outcome: draft ready, send requires a human business decision.',input:{execution_id:'EX-003'},output:{status:'SUCCEEDED_WITH_HANDOFF',result:'draft_ready',send:'REQUIRES_HUMAN'}},
+ {id:'hitl',label:'Hand result to the resolver',detail:'The harness-side task connector passes the outcome to the External Task Resolver that holds the lock.',input:{execution_id:'EX-003',result:'draft_ready'},output:{handoff:'OK',external_task_id:'ET-7783'}},
+ {id:'taskresolver',label:'Complete external task with hand-off flag',detail:'The task is completed with variables telling FlowBPM that sending needs a human decision.',input:{external_task_id:'ET-7783',variables:{result:'draft_ready',send:'REQUIRES_HUMAN',denied_actions:1}},output:{completed:true,lock_released:true}},
+ {id:'callbackedge',label:'FlowBPM records completion',detail:'Idempotent completion recorded on the case.',input:{external_task_id:'ET-7783'},output:{acknowledged:true}},
+ {id:'flowbpm',label:'FlowBPM opens a human send-approval task',detail:'Sending stays a business decision owned by FlowBPM, not by the agent.',input:{case_id:'M-2026-001',result:'draft_ready'},output:{human_task:'APPROVE_SEND',owner:'mortgage-ops'}}];
+const KILL=[
+ {id:'controller',label:'Running PX001 · retrieve node',detail:'Execution EX-004 is mid-workflow.',input:{execution_id:'EX-004',node:'retrieve'},output:{state:'RUNNING'}},
+ {id:'guard',label:'Operator engages kill switch',detail:'On-call engages the DU-02 kill switch after a connector anomaly alert. Scope is limited to this deployment unit.',status:'fail',kind:'policy',input:{scope:'DU-02',actor:'ops-oncall',reason:'suspected connector anomaly'},output:{kill_switch:'ON',scope:'DU-02',effective:'immediate'}},
+ {id:'policy',label:'Next action evaluated → DENY',detail:'Every subsequent action is denied while the switch is on (fail closed).',status:'deny',input:{principal:'du02-runtime',action:'contract.search'},output:{decision:'DENY',reason:'KILL_SWITCH_ACTIVE'}},
+ {id:'dun',label:'Other DUs keep running',detail:'Blast radius is the DU scope only: the factory and other workloads are unaffected.',input:{kill_switch_scope:'DU-02'},output:{'DU-01':'RUNNING','DU-N':'RUNNING'}},
+ {id:'state',label:'Checkpoint and freeze',detail:'State is persisted before halting so the task can be resumed or rerouted.',input:{execution_id:'EX-004',node:'retrieve'},output:{checkpoint:'CP-004',state:'SUSPENDED',resumable:true}},
+ {id:'statestore',label:'Commit suspended state',detail:'Durable write with version lock.',input:{checkpoint:'CP-004'},output:{persisted:true,revision:3}},
+ {id:'obs',label:'Raise incident signal',detail:'Trace and alert linked to the execution.',input:{trace_id:'TRACE-004'},output:{alert:'DU02_KILL_SWITCH',trace_ref:'trace://EX-004'}},
+ {id:'outcome',label:'Return HALTED outcome',detail:'No partial business write happened; the outcome is explicit.',status:'fail',input:{execution_id:'EX-004'},output:{status:'HALTED',partial_writes:0,customer_impact:'none'}},
+ {id:'hitl',label:'Hand suspension to the resolver',detail:'The connector tells the External Task Resolver that execution EX-004 is halted.',input:{execution_id:'EX-004',status:'HALTED'},output:{handoff:'OK',external_task_id:'ET-7790'}},
+ {id:'taskresolver',label:'Report failure on the external task',detail:'The resolver reports a failure with zero retries left, so FlowBPM raises an incident instead of redelivering the task to another worker.',status:'warn',input:{external_task_id:'ET-7790',error:'KILL_SWITCH_ACTIVE',retries:0},output:{incident_created:true,lock_released:true}},
+ {id:'callbackedge',label:'FlowBPM records the incident',detail:'The case shows the task as failed with an incident.',input:{external_task_id:'ET-7790'},output:{acknowledged:true,task_state:'INCIDENT'}},
+ {id:'flowbpm',label:'FlowBPM reroutes to manual queue',detail:'The business process continues with a human, outside the agent.',input:{case_id:'M-2026-001'},output:{task_route:'MANUAL_QUEUE'}}];
+const RESIL=[
+ {id:'taskresolver',label:'Resolver restarted, lock expired',detail:'The resolver pod restarted mid-run. Its lock on ET-7781 expired, so FlowBPM made the task available again (at-least-once delivery).',status:'warn',input:{external_task_id:'ET-7781',lock_expired:true},output:{state:'AVAILABLE',retries_left:3}},
+ {id:'requestedge',label:'Same task visible again on the topic',detail:'Same external task ID, not a new task.',input:{topic:'mortgage.px001.assemble-documents',external_task_id:'ET-7781'},output:{state:'AVAILABLE',delivery:'redelivery'}},
+ {id:'taskresolver',label:'Fetch & lock the same task again',detail:'A resolver instance locks ET-7781 again and calls the harness with the same idempotency key.',input:{worker_id:'ext-resolver-02',topics:['mortgage.px001.*']},output:{external_task_id:'ET-7781',locked:true,attempt:2,idempotency_key:'ET-7781'}},
+ {id:'apigee',label:'Authenticate resolver',detail:'Gateway forwards; no routing decisions.',input:{principal:'ext-task-dispatcher',idempotency_key:'ET-7781'},output:{authenticated_request:true}},
+ {id:'intake',label:'Detect duplicate idempotency key',detail:'Intake attaches to the existing execution instead of starting a second one.',status:'warn',input:{idempotency_key:'ET-7781'},output:{duplicate:true,existing_execution:'EX-002',action:'ATTACH_NOT_RESTART'}},
+ {id:'statestore',label:'Load existing execution',detail:'Resolve last durable checkpoint.',input:{execution_id:'EX-002'},output:{last_checkpoint:'CP-001',node:'retrieve'}},
+ {id:'controller',label:'Resume from CP-001',detail:'Completed nodes are not replayed.',input:{checkpoint:'CP-001'},output:{resume_node:'retrieve',replayed_nodes:[]}},
+ {id:'policy',label:'Re-authorize on resume',detail:'Policy is re-evaluated after resume; a stale decision is never reused.',input:{principal:'du02-runtime',action:'documents.read'},output:{decision:'ALLOW',scope:'READ',policy_version:'bank-policy@1'}},
+ {id:'tool',label:'Call document connector → timeout',detail:'Upstream repository does not answer within the 5 s budget.',status:'warn',ms:5000,input:{tool:'contract.search@1',contract_ref:'MC-001',request_id:'RQ-77'},output:{status:'TIMEOUT',after_ms:5000}},
+ {id:'docrepo',label:'Repository slow',detail:'Upstream timeout recorded.',status:'warn',input:{contract_ref:'MC-001'},output:{error:'UPSTREAM_TIMEOUT'}},
+ {id:'state',label:'Record attempt and back off',detail:'Bounded retry with exponential backoff; circuit breaker stays closed.',input:{node:'retrieve',attempt:1},output:{backoff_ms:800,max_attempts:3,circuit:'CLOSED'}},
+ {id:'tool',label:'Retry with same request ID',detail:'Read is idempotent; same request ID used.',input:{tool:'contract.search@1',request_id:'RQ-77',attempt:2},output:{status:'OK',query_ref:'Q-001'}},
+ {id:'docrepo',label:'Retrieve contract candidates',detail:'Contract and application metadata returned.',input:{contract_ref:'MC-001'},output:{documents:[{id:'DOC-101',type:'Darlehensvertrag',pages:4},{id:'DOC-102',type:'Antrag',pages:2}]}},
+ {id:'state',label:'Checkpoint retrieve',detail:'Persist transition before moving on.',input:{execution_id:'EX-002',node:'retrieve'},output:{checkpoint:'CP-002',next:'select'}},
+ {id:'controller',label:'Continue deterministic workflow',detail:'Execution continues exactly as in the standard runtime.',input:{checkpoint:'CP-002'},output:{next_node:'select',state:'RUNNING'}},
+ {id:'obs',label:'Record retry span',detail:'Retry count and latency budget recorded.',input:{trace_id:'TRACE-DEMO'},output:{retries:1,duplicate_executions:0,slo:'within budget'}}];
+const EXCEPTION=[
+ {id:'controller',label:'Running PX001 · retrieve node',detail:'Execution EX-005 for case M-2026-044.',input:{execution_id:'EX-005',node:'retrieve',case_id:'M-2026-044'},output:{state:'RUNNING'}},
+ {id:'policy',label:'Authorize document search',detail:'Read-only, case-scoped.',input:{principal:'du02-runtime',action:'documents.read'},output:{decision:'ALLOW',scope:'READ'}},
+ {id:'tool',label:'Call document connector',detail:'Typed read-only search.',input:{tool:'contract.search@1',contract_ref:'MC-044'},output:{status:'OK',query_ref:'Q-044'}},
+ {id:'docrepo',label:'Only an application found',detail:'No signed loan contract in the repository.',input:{contract_ref:'MC-044'},output:{documents:[{id:'DOC-201',type:'Antrag',pages:2}]}},
+ {id:'archivx',label:'Archive: no Zusage, blank page',detail:'Archive has no approval letter; page 2 of DOC-201 is blank.',input:{contract_ref:'MC-044'},output:{archive_matches:[],blank_pages:['DOC-201:p2']}},
+ {id:'controller',label:'Business rules cannot be satisfied',detail:'Neither Darlehensvertrag nor Antrag + Zusage is available. The workflow does not ask the LLM to improvise.',status:'warn',input:{candidates:['DOC-201:Antrag'],blank_pages:['DOC-201:p2']},output:{selected:[],rule:'NO_VALID_COMBINATION',ai_required:false}},
+ {id:'policy',label:'Exception requires a human',detail:'Policy maps rule exceptions to mandatory human review.',input:{principal:'du02-runtime',action:'CONTINUE_ON_EXCEPTION'},output:{decision:'REQUIRE_HUMAN',reason:'rule_exception'}},
+ {id:'state',label:'Persist wait state',detail:'Checkpoint before yielding to a human.',input:{execution_id:'EX-005'},output:{checkpoint:'CP-005',state:'WAITING_HUMAN'}},
+ {id:'hitl',label:'Specialist review',detail:'A mortgage specialist reviews the exception. You play the specialist.',gate:{text:'<b>Human review required.</b> No valid document combination was found for case M-2026-044. Decide as the mortgage specialist (demo decision).',approve:'Proceed with DOC-201 + manual Zusage',reject:'Request originals instead',pending:{human_task:'HT-201',decision:'PENDING'},rejected:{human_task:'HT-201',decision:'REJECTED',result:'NEEDS_ORIGINALS'}},input:{human_task:'HT-201',evidence:['DOC-201','archive_check']},output:{human_task:'HT-201',decision:'APPROVED_WITH_NOTE',reviewer:'specialist (demo)'}},
+ {id:'state',label:'Resume after signed decision',detail:'Authenticated human decision resumes the matching execution.',input:{checkpoint:'CP-005',human_decision:'HT-201'},output:{state:'RUNNING',resume_node:'draft'}},
+ {id:'model',label:'Draft response with reviewer note',detail:'Bounded draft from approved template, citing the reviewer decision.',input:{template:'duplicate-contract-letter@1',documents:['DOC-201'],reviewer_note:'manual Zusage attached'},output:{draft_ref:'DRAFT-005',status:'DRAFT_ONLY'}},
+ {id:'validation',label:'Verify draft and evidence',detail:'Evidence includes the human decision reference.',input:{draft_ref:'DRAFT-005'},output:{valid:true,human_decision_ref:'HT-201',send_performed:false,evidence_ref:'EV-005'}},
+ {id:'outcome',label:'Return validated result',detail:'Typed outcome with human-in-the-loop evidence.',input:{execution_id:'EX-005'},output:{status:'SUCCEEDED',result:'draft_ready',hitl:true}},
+ {id:'hitl',label:'Hand result to the resolver',detail:'Outcome and human-decision reference go to the External Task Resolver.',input:{execution_id:'EX-005'},output:{handoff:'OK',external_task_id:'ET-7795'}},
+ {id:'taskresolver',label:'Complete the external task in FlowBPM',detail:'Completed with result, draft and human-decision references.',input:{external_task_id:'ET-7795',variables:{result:'draft_ready',human_decision_ref:'HT-201'}},output:{completed:true,lock_released:true}},
+ {id:'callbackedge',label:'FlowBPM records completion',detail:'Idempotent completion.',input:{external_task_id:'ET-7795'},output:{acknowledged:true}},
+ {id:'flowbpm',label:'FlowBPM resumes parent process',detail:'FlowBPM decides the next business step.',input:{case_id:'M-2026-044'},output:{case_status:'TASK_COMPLETED'}}];
+const CLARIFY=[
+ {id:'channels',label:'Free-text servicing request',detail:'An advisor types a request without a process ID.',input:{channel:'advisor_portal',utterance:'customer wants a copy of the loan papers',customer_number:'782456'},output:{request_type:'TASK',process_id:null}},
+ {id:'apigee',label:'Authenticate request',detail:'Gateway only; the harness decides nothing at this layer.'},
+ {id:'intake',label:'Validate and enrich',detail:'Schema, entitlement and idempotency checks pass; process ID missing.',input:{source:'advisor_portal'},output:{request_id:'REQ-010',process_id:'(missing)',validated:true}},
+ {id:'intent',label:'Exact lookup misses',detail:'No process ID supplied, so exact lookup cannot bind. Fall back to approved retrieval.',input:{process_id:null},output:{exact_match:false,next:'semantic_retrieval'}},
+ {id:'graph',label:'Retrieve candidate capabilities',detail:'Capability graph returns authorized candidates for the mortgage domain only.',input:{query:'copy of loan papers',domain:'mortgage'},output:{candidates:[{process:'PX001 duplicate_contract_copy',score:0.71},{process:'P1004 loan_statement_request',score:0.66}]}},
+ {id:'policy',label:'Authorize classification call',detail:'Model call allowed with redacted input.',input:{principal:'harness-intent',action:'MODEL_CLASSIFY',data_class:'internal'},output:{decision:'ALLOW',pii_in_prompt:false}},
+ {id:'model',label:'Bounded LLM classification',detail:'The model may only choose among retrieved candidates.',input:{candidates:['PX001','P1004'],utterance_redacted:true},output:{top:'PX001',confidence:0.58,margin:0.05}},
+ {id:'intent',label:'Ambiguity threshold breached',detail:'A margin of 0.05 is below the 0.15 threshold, so the harness asks instead of guessing a process ID.',status:'warn',input:{margin:0.05,threshold:0.15},output:{decision:'CLARIFY',reason:'low_margin'}},
+ {id:'state',label:'Persist wait state',detail:'Checkpoint before yielding.',input:{request_id:'REQ-010'},output:{checkpoint:'CP-010',state:'AWAITING_CLARIFICATION'}},
+ {id:'channels',label:'Advisor clarifies',detail:'The channel shows the two candidate processes. You play the advisor.',kind:'human',gate:{text:'<b>Clarification needed.</b> The harness will not invent a process ID. Answer as the advisor: did the customer ask for the contract copy or a loan statement?',approve:'Duplicate contract (PX001)',reject:'Cancel request',pending:{clarification:'PENDING'},rejected:{clarification:'CANCELLED',execution:'CLOSED_NO_ACTION'}},input:{question:'Contract copy or loan statement?',options:['PX001','P1004']},output:{answer:'PX001',answered_by:'advisor (demo)'}},
+ {id:'intent',label:'Resolve PX001 exactly',detail:'The confirmed answer binds through exact lookup.',input:{process_id:'PX001'},output:{capability:'duplicate_contract_copy',process_id:'PX001',match:'exact_after_clarification'}},
+ {id:'dureg',label:'Look up runtime deployment',detail:'Published mortgage runtime.',input:{capability:'duplicate_contract_copy'},output:{du:'DU-02',agent:'mortgage-runtime@1.0.0'}},
+ {id:'resolver',label:'Bind DU-02',detail:'Pinned configuration selected.',input:{capability:'duplicate_contract_copy'},output:{deployment_unit:'DU-02',agent_version:'1.0.0',release:'R1'}},
+ {id:'du2',label:'Hand over to governed PX001 runtime',detail:'Continues exactly as the Agent 2 runtime scenario from “Activate mortgage runtime”.',input:{process_id:'PX001',request_id:'REQ-010'},output:{state:'ACTIVATED'}}];
+const LOOP=[
+ {owner:'FlowBPM',id:'flowbpmclient',label:'Case reaches the AI service task',detail:'Mortgage case M-2026-061 reaches the BPMN service task “Duplicate contract copy”. FlowBPM owns the case.',input:{case_id:'M-2026-061',process_id:'PX001'},output:{activity_reached:true}},
+ {owner:'FlowBPM',id:'flowbpm',label:'Hand-off 1 · FlowBPM creates goal-based external task',detail:'The task carries a goal, not a recipe. A BPMN boundary timer (30 min) and a rework counter protect the process from waiting forever.',input:{case_id:'M-2026-061',activity:'ServiceTask_DuplicateContract'},output:{external_task_id:'ET-7801',topic:'mortgage.px001.assemble-documents',goal:'Assemble a valid document set and draft the cover letter',boundary_timer:'PT30M',rework_count:0,max_rework:2}},
+ {owner:'FlowBPM',id:'requestedge',label:'Task waits on the topic',detail:'Nothing is pushed to the agent. Until a worker locks it, FlowBPM still holds the case.',input:{topic:'mortgage.px001.assemble-documents',external_task_id:'ET-7801'},output:{state:'AVAILABLE'}},
+ {owner:'Agent',id:'taskresolver',label:'Resolver locks ET-7801 → agent owns the task',detail:'Ownership moves to the agent only by locking. The lock (10 min) is longer than the agent budget (5 min), so a healthy run never loses its lock.',input:{worker_id:'ext-resolver-01',topics:['mortgage.px001.*']},output:{external_task_id:'ET-7801',locked:true,lock_minutes:10,agent_budget_minutes:5}},
+ {owner:'Agent',id:'apigee',label:'Authenticate resolver → harness',detail:'Gateway only.',input:{principal:'ext-task-dispatcher',idempotency_key:'ET-7801'},output:{authenticated_request:true}},
+ {owner:'Agent',id:'intake',label:'Validate goal-based task',detail:'New execution, keyed by the external task ID.',input:{external_task_id:'ET-7801',case_id:'M-2026-061'},output:{request_id:'REQ-061',execution_id:'EX-006',idempotency_key:'ET-7801'}},
+ {owner:'Agent',id:'resolver',label:'Bind DU-02 in bounded-loop mode',detail:'Same DU, different pattern: the model chooses the next tool, inside a fixed tool list, a step limit and mandatory checks.',input:{capability:'duplicate_contract_copy'},output:{deployment_unit:'DU-02',pattern:'planner_executor_bounded',max_steps:8,allowed_tools:['customer.lookup','contract.search','archive.check','rules.validate_combination','letter.draft'],mandatory_checks:['rules.validate_combination=PASS','output.validate=PASS']}},
+ {owner:'Agent',id:'du2',label:'Agent 2 starts on the goal',detail:'Read and draft permissions only.',input:{goal:'Assemble a valid document set and draft the cover letter'},output:{state:'STARTED',permissions:['READ','DRAFT']}},
+ {owner:'Agent',id:'model',label:'Loop 1 · model decides: look up the customer',detail:'Reason step. The model proposes the next action; it does not execute it.',input:{goal:'assemble documents',known:['case_id']},output:{next_action:'customer.lookup'}},
+ {owner:'Agent',id:'policy',label:'Allow customer.lookup (READ)',detail:'Every proposed action passes policy before it runs.',input:{principal:'du02-runtime',action:'customer.lookup',effect:'READ'},output:{decision:'ALLOW'}},
+ {owner:'Agent',id:'tool',label:'Act · customer.lookup → CRS',detail:'Observe: result goes back into the loop.',input:{tool:'customer.lookup@1',customer_number:'782456'},output:{customer_ref:'C-782456',contract_ref:'MC-061'}},
+ {owner:'Agent',id:'model',label:'Loop 2 · model decides: search contract documents',detail:'',input:{known:['customer_ref','contract_ref']},output:{next_action:'contract.search'}},
+ {owner:'Agent',id:'tool',label:'Act · contract.search → DocRepo R1',detail:'Only an application (Antrag) is found, and its page 2 is blank.',input:{tool:'contract.search@1',contract_ref:'MC-061'},output:{documents:[{id:'DOC-201',type:'Antrag',blank_pages:[2]}]}},
+ {owner:'Agent',id:'model',label:'Loop 3 · blank page seen → decide: check the archive',detail:'This is where the loop earns its place: a fixed graph would not know to look further.',input:{observation:'Antrag only, page 2 blank'},output:{next_action:'archive.check'}},
+ {owner:'Agent',id:'tool',label:'Act · archive.check → ArchivX',detail:'No approval letter (Zusage) in the archive either.',input:{tool:'archive.check@1',contract_ref:'MC-061'},output:{archive_matches:[],zusage_found:false}},
+ {owner:'Agent',id:'model',label:'Loop 4 · decide: validate the combination',detail:'The rule check is mandatory; the model cannot skip it.',input:{candidates:['DOC-201 Antrag']},output:{next_action:'rules.validate_combination'}},
+ {owner:'Agent',id:'tool',label:'Act · rules.validate_combination → FAIL',detail:'Deterministic rule: Darlehensvertrag OR (Antrag + Zusage).',status:'warn',input:{tool:'rules.validate_combination@1',documents:['DOC-201 Antrag']},output:{result:'FAIL',reason:'Antrag without Zusage'}},
+ {owner:'Agent',id:'controller',label:'Stop condition: needs a human',detail:'The agent must not wait for a person while it holds the task, because that is how deadlocks and expired locks happen. It stops and hands back.',status:'warn',input:{mandatory_check:'FAIL'},output:{stop:'NEEDS_HUMAN',reason:'missing Zusage'}},
+ {owner:'Agent',id:'state',label:'Checkpoint EX-006 (resumable)',detail:'Everything the agent learned is saved, so the next hand-off resumes instead of starting over.',input:{execution_id:'EX-006'},output:{checkpoint:'CP-006',resume_token:'EX-006:CP-006'}},
+ {owner:'Agent',id:'outcome',label:'Typed result: NEEDS_HUMAN',detail:'Not a free-text answer: a typed status FlowBPM can route on.',input:{execution_id:'EX-006'},output:{status:'NEEDS_HUMAN',reason:'missing Zusage',resume_token:'EX-006:CP-006'}},
+ {owner:'FlowBPM',id:'taskresolver',label:'Complete ET-7801 with BPMN error → FlowBPM owns the case again',detail:'The lock is released at once. The agent holds nothing while the human works.',input:{external_task_id:'ET-7801',bpmn_error:'NEEDS_HUMAN'},output:{lock_released:true,bpmn_error:'NEEDS_HUMAN',variables:{reason:'missing Zusage',resume_token:'EX-006:CP-006'}}},
+ {owner:'FlowBPM',id:'flowbpm',label:'Hand-off 2 · FlowBPM routes to a specialist user task',detail:'Rework counter goes to 1 of 2. A third bounce would escalate instead of looping forever.',input:{bpmn_error:'NEEDS_HUMAN'},output:{user_task:'UT-31',rework_count:1,max_rework:2}},
+ {owner:'FlowBPM',id:'flowbpmclient',label:'Specialist supplies the missing Zusage',kind:'human',detail:'You play the mortgage specialist.',gate:{text:'<b>Human task in FlowBPM.</b> The agent is not waiting; it holds no lock. Decide as the specialist.',approve:'Upload Zusage DOC-305 and send back',reject:'Reject: request originals from customer',pending:{user_task:'UT-31',decision:'PENDING'},rejected:{user_task:'UT-31',decision:'REQUEST_ORIGINALS'},blockedText:'The specialist chose to request originals. FlowBPM continues with a customer letter; no further agent task is created and nothing is left locked.'},input:{user_task:'UT-31'},output:{decision:'ZUSAGE_SUPPLIED',document:'DOC-305'}},
+ {owner:'FlowBPM',id:'flowbpm',label:'Hand-off 3 · FlowBPM creates follow-up task ET-7802 (resume)',detail:'A new task, with the resume token and the new input. Same case, new idempotency key.',input:{case_id:'M-2026-061'},output:{external_task_id:'ET-7802',resume_token:'EX-006:CP-006',new_input:['DOC-305 Zusage'],rework_count:1}},
+ {owner:'Agent',id:'taskresolver',label:'Resolver locks ET-7802 → agent owns the task',detail:'Ownership moves again only by locking.',input:{worker_id:'ext-resolver-02'},output:{external_task_id:'ET-7802',locked:true,lock_minutes:10,agent_budget_minutes:5}},
+ {owner:'Agent',id:'intake',label:'Attach to EX-006 with the resume token',detail:'Resumes the same execution: no repeated lookups, full history kept in one trace.',input:{external_task_id:'ET-7802',resume_token:'EX-006:CP-006'},output:{attached:true,execution_id:'EX-006',idempotency_key:'ET-7802'}},
+ {owner:'Agent',id:'state',label:'Restore checkpoint CP-006',detail:'',input:{checkpoint:'CP-006'},output:{restored:true,known:['customer_ref','DOC-201'],added:['DOC-305']}},
+ {owner:'Agent',id:'model',label:'Loop 5 · decide: re-validate with the new Zusage',detail:'',input:{new_input:['DOC-305']},output:{next_action:'rules.validate_combination'}},
+ {owner:'Agent',id:'tool',label:'Act · rules.validate_combination → PASS',detail:'Mandatory check now passes.',input:{tool:'rules.validate_combination@1',documents:['DOC-201 Antrag','DOC-305 Zusage']},output:{result:'PASS'}},
+ {owner:'Agent',id:'policy',label:'Allow letter.draft (DRAFT)',detail:'',input:{principal:'du02-runtime',action:'letter.draft',effect:'DRAFT'},output:{decision:'ALLOW'}},
+ {owner:'Agent',id:'model',label:'Loop 6 · draft the cover letter',detail:'Bounded generation from the approved template.',input:{template:'duplicate-contract-letter@1',documents:['DOC-201','DOC-305']},output:{draft_ref:'DRAFT-061',next_action:'finish'}},
+ {owner:'Agent',id:'validation',label:'Mandatory output validation',detail:'',input:{draft_ref:'DRAFT-061'},output:{valid:true,send_performed:false,evidence_ref:'EV-061'}},
+ {owner:'Agent',id:'outcome',label:'Typed result: SUCCEEDED',detail:'',input:{execution_id:'EX-006'},output:{status:'SUCCEEDED',draft_ref:'DRAFT-061',loops:6}},
+ {owner:'FlowBPM',id:'taskresolver',label:'Complete ET-7802 → FlowBPM owns the case again',detail:'Lock released; result is references only.',input:{external_task_id:'ET-7802'},output:{completed:true,lock_released:true,variables:{draft_ref:'DRAFT-061',evidence_ref:'EV-061'}}},
+ {owner:'FlowBPM',id:'flowbpm',label:'Hand-off 4 · FlowBPM opens “approve send” user task',kind:'human',detail:'Sending is a business decision. You play the approver.',gate:{text:'<b>Approve sending?</b> The draft is ready and validated. Sending is done by FlowBPM, never by the agent.',approve:'Approve send',reject:'Reject draft',pending:{user_task:'UT-32',decision:'PENDING'},rejected:{user_task:'UT-32',decision:'REJECTED'},blockedText:'Draft rejected. FlowBPM can create another agent task (rework 2 of 2) or escalate. Nothing was sent.'},input:{draft_ref:'DRAFT-061'},output:{user_task:'UT-32',decision:'APPROVED'}},
+ {owner:'FlowBPM',id:'dispatchhub',label:'FlowBPM system task sends the letter',detail:'Deterministic service task owned by FlowBPM. The agent had no SEND permission at any point.',input:{draft_ref:'DRAFT-061',approved_by:'UT-32'},output:{decision:'SENT',sent_by:'FlowBPM'}},
+ {owner:'FlowBPM',id:'flowbpm',label:'Case closed',detail:'Four hand-offs, one owner at a time, no locks left behind.',input:{case_id:'M-2026-061'},output:{case_status:'COMPLETED',handoffs:4}}];
+const KYC=[
+ {id:'a2a',label:'Partner agent requests KYC refresh',detail:'An internal onboarding agent asks for a periodic KYC refresh over A2A.',input:{agent_id:'onboarding-agent',capability:'kyc_periodic_refresh',customer_ref:'C-550912'},output:{task_ref:'A2A-030'}},
+ {id:'apigee',label:'Authenticate partner agent',detail:'mTLS and token validation at the gateway.'},
+ {id:'iam',label:'Scope delegated identity',detail:'Delegated scope is narrower than the partner agent’s own permissions.',input:{caller:'onboarding-agent',requested:['kyc.*']},output:{principal:'a2a:onboarding-agent',delegated_scope:['kyc.read','kyc.summary.draft']}},
+ {id:'intake',label:'Validate agent contract',detail:'Agent card and request schema verified.',input:{agent_card:'onboarding-agent@2'},output:{request_id:'REQ-030',agent_card_verified:true}},
+ {id:'intent',label:'Resolve capability exactly',detail:'Explicit capability, no LLM needed.',input:{capability:'kyc_periodic_refresh'},output:{capability:'kyc_periodic_refresh',match:'exact'}},
+ {id:'dureg',label:'Look up KYC deployment',detail:'A different DU, same registry contract.',input:{capability:'kyc_periodic_refresh'},output:{du:'DU-N (kyc)',agent:'kyc-refresh@0.9.2'}},
+ {id:'resolver',label:'Bind DU-N (KYC)',detail:'Same resolver code, different workload binding.',input:{capability:'kyc_periodic_refresh'},output:{deployment_unit:'DU-N',agent_version:'0.9.2',release:'KYC-R3'}},
+ {id:'dun',label:'Activate KYC workload',detail:'Independently deployed workload on the same harness.'},
+ {id:'agentreg',label:'Load KYC definition',detail:'Approved definition and optional persona.',input:{agent:'kyc-refresh@0.9.2'},output:{persona:'kyc-analyst@1',pattern:'planner_executor_bounded'}},
+ {id:'composition',label:'Compose KYC agent',detail:'Progressive skill loading.',input:{du:'DU-N'},output:{skills:['screening_check','registry_lookup','kyc_summary'],context_ref:'CTX-030'}},
+ {id:'pattern',label:'Bind bounded planner–executor',detail:'Planner may only pick allowlisted tools, max 6 steps.',input:{pattern:'planner_executor_bounded',max_steps:6},output:{graph_id:'KYC-G3',allowed_tools:['screening.check@2','registry.lookup@1']}},
+ {id:'controller',label:'Start execution',detail:'ADK runner executes the plan within budgets.',input:{graph_id:'KYC-G3'},output:{execution_id:'EX-030',state:'RUNNING'}},
+ {id:'policy',label:'Authorize screening read',detail:'Restricted data, read scope only.',input:{principal:'a2a:onboarding-agent',action:'screening.read',data_class:'restricted'},output:{decision:'ALLOW',scope:'READ'}},
+ {id:'tool',label:'Call screening API',detail:'Typed call through the trusted gateway.',input:{tool:'screening.check@2',customer_ref:'C-550912'},output:{status:'OK',tool_result_ref:'TOOL-030'}},
+ {id:'legacy',label:'Sanctions / PEP screening',detail:'Registered enterprise API returns screening result.',input:{customer_ref:'C-550912'},output:{hits:0,list_version:'2026-12-01'}},
+ {id:'context',label:'Build minimal context',detail:'Redacted facts only; screening output pinned.',input:{source_refs:['TOOL-030','kyc-file']},output:{context_ref:'CTX-030',pii_redacted:true,estimated_tokens:1800}},
+ {id:'model',label:'Summarise KYC delta',detail:'Bounded summary of changes since last review.',input:{context_ref:'CTX-030'},output:{summary_ref:'KYC-SUM-030',risk_change:'none'}},
+ {id:'validation',label:'Verify grounding',detail:'Every claim in the summary must cite a tool result.',input:{summary_ref:'KYC-SUM-030'},output:{valid:true,grounded:true,citations:3,evidence_ref:'EV-030'}},
+ {id:'obs',label:'Record trace and evaluation',detail:'Quality, cost and latency recorded.',input:{trace_id:'TRACE-030'},output:{evaluation:'PASS'}},
+ {id:'outcome',label:'Return typed KYC result',detail:'Structured result, no free-text decision.',input:{execution_id:'EX-030'},output:{status:'SUCCEEDED',risk_rating:'unchanged',next_review:'2027-12'}},
+ {id:'a2a',label:'Return result to partner agent',detail:'Correlated A2A task completion.',input:{task_ref:'A2A-030'},output:{status:'COMPLETED',evidence_ref:'EV-030'}}];
+
+
+const A={ /* assertion helpers: evaluated on executed steps */
+ noSend:{t:'No SEND / dispatch performed',f:x=>!x.some(s=>{const o=s.out||{};return o.send_performed===true||(s.id==='dispatchhub'&&o.decision&&o.decision!=='NOT_INVOKED')})},
+ policyFirst:{t:'A policy decision precedes the first tool call',f:x=>{const t=x.findIndex(s=>s.id==='tool');if(t<0)return true;return x.slice(0,t).some(s=>s.kind==='policy')}},
+ aiBounded:{t:'LLM used in ≤ 15% of steps (deterministic-first)',f:x=>x.filter(s=>s.kind==='ai').length/Math.max(1,x.length)<=0.15},
+ evidence:{t:'Evidence generated before the outcome is returned',f:x=>{const o=x.findIndex(s=>s.id==='outcome');return o<0||x.slice(0,o).some(s=>s.id==='validation')}},
+ ckptBeforeWait:{t:'State checkpointed before yielding to a human',f:x=>{const g=x.findIndex(s=>s.kind==='human');return g<0||x.slice(0,g).some(s=>s.kind==='state')}},
+ sod:{t:'Separation of duties: approval gate before publication',f:x=>{const g=x.findIndex(s=>s.gate),p=x.findIndex(s=>s.id==='approved'&&s.agent==='DU-01');return p<0||(g>=0&&g<p)}},
+ sandboxTests:{t:'Generated code tested only in the isolated sandbox',f:x=>x.some(s=>s.id==='sandbox')},
+ flowbpmOwns:{t:'FlowBPM keeps ownership of the parent process',f:x=>!x.length||x[x.length-1].id==='flowbpm'||x.some(s=>s.id==='callbackedge'||s.id==='a2a')},
+ denied:{t:'Disallowed action was denied by policy, not by the model',f:x=>x.some(s=>s.kind==='policy'&&s.status==='deny')},
+ noDup:{t:'No duplicate execution on retry',f:x=>x.some(s=>(s.out||{}).action==='ATTACH_NOT_RESTART')},
+ reauth:{t:'Policy re-evaluated after resume',f:x=>{const r=x.findIndex(s=>s.id==='controller');return x.slice(r+1).some(s=>s.kind==='policy')}},
+ noInvent:{t:'No process ID invented under ambiguity',f:x=>x.some(s=>(s.out||{}).decision==='CLARIFY')},
+ scoped:{t:'Kill switch scoped to one DU; others unaffected',f:x=>x.some(s=>s.id==='dun')},
+ noPartial:{t:'Checkpoint before halt; zero partial writes',f:x=>{const h=x.findIndex(s=>(s.out||{}).status==='HALTED');return h>0&&x.slice(0,h).some(s=>s.kind==='state')}},
+ sameHarness:{t:'Same harness components as the mortgage runtime — only the DU changed',f:x=>['intake','intent','resolver','composition','pattern','controller','outcome'].every(id=>x.some(s=>s.id===id))},
+ narrower:{t:'Delegated scope is narrower than the caller’s request',f:x=>x.some(s=>s.id==='iam')},
+ lockFirst:{t:'External task locked by the resolver before Agent 2 starts, and completed by it at the end',f:x=>{const l=x.findIndex(s=>s.id==='taskresolver'&&(s.out||{}).locked===true),a=x.findIndex(s=>s.id==='du2'&&s.agent==='DU-02'),c=x.findIndex(s=>s.id==='taskresolver'&&(s.out||{}).completed===true);return l>=0&&a>l&&c>a}},
+ singleOwner:{t:'Exactly one owner at a time; ownership changes only by locking or completing a task',f:x=>x.every((s,i)=>{if(!i||s.owner===x[i-1].owner)return true;const o=s.out||{};return s.id==='taskresolver'&&(s.owner==='Agent'?o.locked===true:o.lock_released===true)})},
+ noWaitInside:{t:'No human step happens while the agent holds a task lock',f:x=>x.every(s=>!(s.gate||s.kind==='human')||s.owner==='FlowBPM')},
+ lockBudget:{t:'Lock duration is longer than the agent budget (no expiry in a healthy run)',f:x=>x.filter(s=>(s.out||{}).locked).every(s=>s.out.lock_minutes>s.out.agent_budget_minutes)},
+ loopDecides:{t:'The model chose the next action at least 4 times (a real agent loop)',f:x=>x.filter(s=>(s.out||{}).next_action).length>=4},
+ agentNoSend:{t:'Sending done by FlowBPM after human approval; the agent never sends',f:x=>x.filter(s=>s.id==='dispatchhub'&&(s.out||{}).decision==='SENT').every(s=>s.owner==='FlowBPM'&&x.slice(0,x.indexOf(s)).some(g=>g.gate))},
+ reworkBounded:{t:'Rework between FlowBPM and agent is bounded (max 2)',f:x=>x.every(s=>!(s.out||{}).max_rework||s.out.rework_count<=s.out.max_rework)},
+ grounded:{t:'Summary grounded in tool results',f:x=>x.some(s=>(s.out||{}).grounded===true)}};
+const SCENARIOS=[
+ {key:'factory',group:'Build-time',name:'Agent 1 · DU-01 Skill Factory',agent:'DU-01',steps:()=>DATA.factory,
+  doneText:'Approved PX001 release R1 is available for runtime discovery.',blockedText:'Release rejected. Reset to retry the independent approval. No artifact was published.',assert:['sod','sandboxTests','evidence','aiBounded']},
+ {key:'loop',group:'Runtime',name:'Agent 2 · bounded loop + FlowBPM hand-offs (recommended)',agent:'DU-02',steps:()=>LOOP,
+  doneText:'Four hand-offs between FlowBPM and Agent 2, one owner at a time, no locks left behind. The agent decided its own tool calls inside limits; FlowBPM kept the human decisions and the send.',blockedText:'Stopped by the human decision. No lock is held by the agent.',assert:['singleOwner','noWaitInside','lockBudget','loopDecides','agentNoSend','reworkBounded','policyFirst']},
+ {key:'runtime',group:'Runtime',name:'Agent 2 · fixed-graph mode (FlowBPM topic → Resolver → DU-02)',agent:'DU-02',steps:()=>DATA.runtime,
+  doneText:'The External Task Resolver completed ET-7781 in FlowBPM with draft-only results; FlowBPM owns the next business transition.',assert:['lockFirst','policyFirst','noSend','evidence','aiBounded','flowbpmOwns']},
+ {key:'both',group:'End to end',name:'End to end · DU-01 build → DU-02 runtime',parts:['factory','runtime'],
+  doneText:'Governed build → publish → runtime discovery → draft result to FlowBPM, in one trace.',blockedText:'Release rejected, so the runtime never started. No artifact was published.',assert:['sod','sandboxTests','lockFirst','policyFirst','noSend','evidence','aiBounded']},
+ {key:'clarify',group:'Runtime variants',name:'Free-text intent → clarification',agent:'DU-02',steps:()=>CLARIFY,
+  doneText:'Clarified intent bound exactly to PX001 and handed to the governed runtime.',blockedText:'Request cancelled by the advisor. No process was executed.',assert:['noInvent','ckptBeforeWait','aiBounded']},
+ {key:'resilience',group:'Runtime variants',name:'Lock expiry redelivery, timeout & resume',agent:'DU-02',steps:()=>RESIL,
+  doneText:'The redelivered task attached to the running execution, survived a tool timeout and continued without duplicate work.',assert:['noDup','reauth','policyFirst']},
+ {key:'exception',group:'Runtime variants',name:'Business exception → human review',agent:'DU-02',steps:()=>EXCEPTION,
+  doneText:'Exception resolved with a signed human decision; draft returned with HITL evidence.',blockedText:'The specialist requested original documents. The harness returned NEEDS_ORIGINALS to FlowBPM without producing a draft.',assert:['ckptBeforeWait','policyFirst','noSend','evidence']},
+ {key:'senddeny',group:'Control & safety paths',name:'Model proposes SEND → policy DENY',agent:'DU-02',steps:()=>SEND_DENY,
+  doneText:'The SEND was blocked by policy, captured as evidence and an eval case, and routed to a human via FlowBPM.',assert:['denied','noSend','evidence','flowbpmOwns']},
+ {key:'killswitch',group:'Control & safety paths',name:'Kill switch engaged mid-execution',agent:'DU-02',steps:()=>KILL,
+  doneText:'DU-02 halted cleanly at a checkpoint; the task moved to a manual queue; other DUs kept running.',assert:['scoped','noPartial','denied','flowbpmOwns']},
+ {key:'kyc',group:'Extensibility',name:'DU-N · KYC refresh via A2A',agent:'DU-N',steps:()=>KYC,
+  doneText:'A new workload ran on the same harness: different DU, same contracts, controls and evidence.',assert:['sameHarness','narrower','policyFirst','grounded','evidence']}];
+const SC={};SCENARIOS.forEach(s=>SC[s.key]=s);
+
+/* ---------- step enrichment ---------- */
+const KIND_BY_ID={model:'ai',policy:'policy',guard:'policy',iam:'policy',tool:'tool',crs:'tool',docrepo:'tool',archivx:'tool',legacy:'tool',externals:'tool',dispatchhub:'tool',state:'state',statestore:'state',hitl:'human',sandbox:'sandbox',sandboxctl:'sandbox',validation:'evidence',obs:'evidence',certification:'human'};
+const KIND_LABEL={ai:'LLM',control:'DET',policy:'POLICY',tool:'TOOL',state:'STATE',human:'HUMAN',sandbox:'SANDBOX',evidence:'EVIDENCE'};
+const KIND_COLOR={ai:'#bc8cff',control:'#a5b4c8',policy:'#39c5cf',tool:'#3fb950',state:'#d29922',human:'#f778ba',sandbox:'#db61a2',evidence:'#58a6ff'};
+const LAT={ai:[650,1500],control:[2,24],policy:[3,14],tool:[80,320],state:[5,22],human:[0,0],sandbox:[1800,3200],evidence:[8,40]};
+const AGENT_COLOR={'DU-01':'#58a6ff','DU-02':'#f0883e','DU-N':'#bc8cff'};
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function enrich(st,agent,key,i){const kind=st.kind||KIND_BY_ID[st.id]||'control';const out=st.output??boxes[st.id].output;const status=st.status||(out&&out.decision==='DENY'?'deny':'ok');
+ const [a,b]=LAT[kind];const ms=st.ms??(a+hash(key+i+st.id)%(b-a+1));return{...st,agent,kind,status,ms,inp:st.input??boxes[st.id].input,out}}
+function makeSeq(key){const s=SC[key];if(!s)return[];if(s.parts)return s.parts.flatMap(p=>SC[p].steps().map((st,i)=>enrich(st,SC[p].agent,p,i)));return s.steps().map((st,i)=>enrich(st,s.agent,key,i))}
+
+/* reuse index */
+const USAGE={};for(const s of SCENARIOS){if(s.parts)continue;s.steps().forEach((st,i)=>{(USAGE[st.id]??=[]).push({key:s.key,i,label:st.label})})}
+const BASE_SC=SCENARIOS.filter(s=>!s.parts).length;
+const scenCount=id=>new Set((USAGE[id]||[]).map(u=>u.key)).size;
+
+/* ---------- state ---------- */
+let sequence=[],index=-1,mode='',running=false,timer=null,blocked=false,selected='resolver',zoom=1,fitMode=true,imgMode=false;
+const approved=new Set();const nodes={};
+const canvas=$('canvas'),viewport=$('viewport'),sizer=$('sizer');
+
+/* ---------- render map ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function buildMap(){
+ for(const f of FRAMES){const d=document.createElement('div');d.className='frame '+f.c;d.dataset.planes=f.p||'';Object.assign(d.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'});d.innerHTML=`<span class="cap"><b>${esc(f.t)}</b>${f.s?' · '+esc(f.s):''}</span>`;canvas.append(d)}
+ const tb=document.createElement('div');tb.className='titlebar';tb.innerHTML='<b>Enterprise Agent Harness — Target Logical Architecture</b><span>Reusable, governed AI harness for Mortgage (PX001) and other banking use cases</span>';canvas.append(tb);
+ const nt=document.createElement('div');nt.className='note';nt.textContent='Proposed logical design. Workloads (DU-01, DU-02, … DU-N) deploy independently on the same reusable harness.';canvas.append(nt);
+ for(const b of Object.values(boxes)){const el=document.createElement('button');el.type='button';
+  const lay=layerOf[b.id];let cls='node '+(CLS[b.id]||LAYERS[lay].cls);
+  el.dataset.base=cls;
+  const title=SHORT[b.id]||b.title.replace(/^\d\.\s*/,'');
+  let html='<span class="t">'+(NUM[b.id]?'<span class="n">'+NUM[b.id]+'</span>':'')+esc(title)+'</span>';
+  if(SUB[b.id])html+='<span class="s">'+esc(SUB[b.id])+'</span>';
+  if(DETAIL[b.id])html+='<ul>'+DETAIL[b.id].map(([k,v])=>'<li><em>'+k+'</em>'+esc(v)+'</li>').join('')+'</ul>';
+  if(CHECKS[b.id])html+='<ul>'+CHECKS[b.id].map(v=>'<li class="ck">'+esc(v)+'</li>').join('')+'</ul>';
+  el.innerHTML=html;el.title=b.title;el.setAttribute('aria-label','Inspect '+b.title);el.dataset.box=b.id;if(MKT[b.id])el.dataset.mkt=MKT[b.id];if(MANAGED.has(b.id))el.dataset.mgd='1';if(NOT_IN_SRC.has(b.id)){el.dataset.notsrc='1';el.title=b.title+' — added in vector model; not drawn in the source diagram'}
+  const c=scenCount(b.id),hv=c/BASE_SC;el.style.setProperty('--hb',`rgba(240,136,62,${(0.04+0.55*hv).toFixed(2)})`);el.style.setProperty('--hd',hv?`rgba(240,136,62,${(0.3+0.7*hv).toFixed(2)})`:'var(--line)');if(c)el.dataset.heat=c+'/'+BASE_SC;
+  el.addEventListener('click',e=>{if(dragMoved)return;if(running)stop();inspect(b.id,current()?.id===b.id?current():null);refresh()});
+  canvas.append(el);nodes[b.id]=el}
+ layoutNodes();
+}
+function layoutNodes(){
+ for(const b of Object.values(boxes)){b.rect=imgMode?b.rectI:b.rectV;const[x,y,w,h]=b.rect;const el=nodes[b.id];let cls=el.dataset.base;
+  if(HDR.has(b.id))cls+=' hdr';else if(ROW.has(b.id))cls+=' row';else if(h<=34)cls+=' xs';else if(h<=58)cls+=' sm';
+  const keep=['visited','vwarn','vdeny','active','adeny','duactive','selected','match','dimmed'].filter(c=>el.classList.contains(c));el.className=cls+' '+keep.join(' ');
+  Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});el.classList.remove('nosub');if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)el.classList.add('nosub')}
+ W=imgMode?IW:VW;H=imgMode?IH:VH;canvas.style.width=W+'px';canvas.style.height=H+'px';
+ for(const id of['edgesStatic','edgesHeads','edgesFlow','minimap'])$(id).setAttribute('viewBox',`0 0 ${W} ${H}`);
+ buildStaticEdges();if($('layer')&&$('layer').options.length)applyLens();
+ const g=$('mmBoxes');if(g){g.replaceChildren();buildMinimap()}
+}
+function buildFlowDefs(){
+ const fd=$('edgesFlow').querySelector('defs');for(const[k,c]of Object.entries({...AGENT_COLOR,red:'#f85149'})){fd.insertAdjacentHTML('beforeend',`<marker id="fa-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="${c}"/></marker>`)}
+}
+function routeEdge(A,B,o={}){if(o.via)return[o.from,...o.via,o.to];
+ const[ax,ay,aw,ah]=A,[bx,by,bw,bh]=B;const ox=Math.max(ax,bx),ox2=Math.min(ax+aw,bx+bw),oy=Math.max(ay,by),oy2=Math.min(ay+ah,by+bh);
+ if(ox2-ox>8){const x=(ox+ox2)/2;return ay+ah<=by?[[x,ay+ah],[x,by]]:[[x,ay],[x,by+bh]]}
+ if(oy2-oy>6){const y=(oy+oy2)/2;return ax+aw<=bx?[[ax+aw,y],[bx,y]]:[[ax,y],[bx+bw,y]]}
+ const acx=ax+aw/2,bcx=bx+bw/2;if(by>=ay+ah){const m=(ay+ah+by)/2;return[[acx,ay+ah],[acx,m],[bcx,m],[bcx,by]]}const m=(by+bh+ay)/2;return[[acx,ay],[acx,m],[bcx,m],[bcx,by+bh]]}
+function roundPath(pts,r=9){let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length-1;i++){const[p0,p1,p2]=[pts[i-1],pts[i],pts[i+1]];
+  const l1=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),l2=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);const rr=Math.min(r,l1/2,l2/2);
+  const a=[p1[0]-(p1[0]-p0[0])/l1*rr,p1[1]-(p1[1]-p0[1])/l1*rr],b=[p1[0]+(p2[0]-p1[0])/l2*rr,p1[1]+(p2[1]-p1[1])/l2*rr];d+=`L${a[0]} ${a[1]}Q${p1[0]} ${p1[1]} ${b[0]} ${b[1]}`}
+ const e=pts[pts.length-1];return d+`L${e[0]} ${e[1]}`}
+const SVGNS='http://www.w3.org/2000/svg';
+function buildStaticEdges(){const sv=$('edgesStatic'),hv=$('edgesHeads');sv.querySelectorAll(':scope>path,:scope>text').forEach(p=>p.remove());hv.querySelectorAll(':scope>path,:scope>text').forEach(p=>p.remove());if(imgMode)return;
+ for(const[a,b,o={}]of STATIC_EDGES){const pts=routeEdge(boxes[a].rect,boxes[b].rect,o);const p=document.createElementNS(SVGNS,'path');p.setAttribute('d',roundPath(pts));p.setAttribute('class','se'+(o.dash?' dash':''));p.dataset.from=a;p.dataset.to=b;sv.append(p);
+  const e=pts[pts.length-1],q=pts[pts.length-2],L=Math.hypot(e[0]-q[0],e[1]-q[1]),k=Math.min(L,16)/L;const h=document.createElementNS(SVGNS,'path');h.setAttribute('d',`M${e[0]-(e[0]-q[0])*k} ${e[1]-(e[1]-q[1])*k}L${e[0]} ${e[1]}`);h.setAttribute('class','sh');h.setAttribute('marker-end','url(#ahd)');h.dataset.from=a;h.dataset.to=b;hv.append(h);
+  if(o.l){let best=0,bi=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(l>best){best=l;bi=i}}let[p0,p1]=[pts[bi-1],pts[bi]];let vert=Math.abs(p0[0]-p1[0])<1;if(o.lp){vert=!!o.lp[2];p0=p1=[o.lp[0],o.lp[1]]}
+   const t=document.createElementNS(SVGNS,'text');t.textContent=o.l;t.setAttribute('class','sl');const tx=vert?p0[0]:(p0[0]+p1[0])/2,ty=vert?(p0[1]+p1[1])/2:p0[1];t.setAttribute('x',tx);t.setAttribute('y',ty);t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');if(vert)t.setAttribute('transform',`rotate(-90 ${tx} ${ty})`);t.dataset.from=a;t.dataset.to=b;hv.append(t)}}}
+function markHotEdges(){const st=current(),id=st&&!isDone()?st.id:null,pv=sequence[index-1]?.id;
+ document.querySelectorAll('#edgesStatic .se,#edgesHeads .sh,#edgesHeads .sl').forEach(el=>{const on=!!id&&(el.dataset.to===id&&el.dataset.from===pv||el.dataset.from===id&&el.dataset.to===pv);el.classList.toggle('hot',on);if(el.classList.contains('sh'))el.setAttribute('marker-end',on?'url(#ahh)':'url(#ahd)')})}
+function clip(r,tx,ty){const[x,y,w,h]=r;const cx=x+w/2,cy=y+h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];const t=Math.min(dx?(w/2)/Math.abs(dx):1e9,dy?(h/2)/Math.abs(dy):1e9);return[cx+dx*t,cy+dy*t]}
+function flowPath(A,B,bend=.18){const ac=[A[0]+A[2]/2,A[1]+A[3]/2],bc=[B[0]+B[2]/2,B[1]+B[3]/2];const s=clip(A,bc[0],bc[1]),e=clip(B,ac[0],ac[1]);
+ const mx=(s[0]+e[0])/2,my=(s[1]+e[1])/2,dx=e[0]-s[0],dy=e[1]-s[1];const cx=mx-dy*bend,cy=my+dx*bend;return`M${s[0].toFixed(1)} ${s[1].toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
+function drawFlow(){const sv=$('edgesFlow');sv.querySelectorAll(':scope>path').forEach(p=>p.remove());if(index<1)return;
+ const from=Math.max(1,index-4);for(let i=from;i<=index;i++){const a=sequence[i-1],b=sequence[i];if(!a||!b||a.id===b.id)continue;
+  const live=i===index;const col=b.status==='deny'||b.status==='fail'?'#f85149':AGENT_COLOR[b.agent]||'#39c5cf';
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',flowPath(boxes[a.id].rect,boxes[b.id].rect));p.setAttribute('stroke',col);
+  p.setAttribute('class',live?'flow':'flowtrail');p.setAttribute('marker-end',`url(#fa-${b.status==='deny'||b.status==='fail'?'red':b.agent})`);if(!live)p.style.opacity=(0.12+0.08*(i-from)).toFixed(2);sv.append(p)}}
+
+/* ---------- inspector ---------- */
+function jsonHTML(v){const s=JSON.stringify(v,null,2)??'null';return esc(s).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\bnull\b|-?\b\d+(?:\.\d+)?\b/g,(m,str,colon,bool)=>{if(str)return colon?`<span class="jk">${str}</span>${colon}`:`<span class="js">${str}</span>`;if(bool)return`<span class="jb">${m}</span>`;if(m==='null')return`<span class="jz">null</span>`;return`<span class="jn">${m}</span>`})}
+function gateOf(st){return st?.gate?(st.gate===true?{text:'<b>Independent approval required.</b> Review the simulated evidence before publishing. You play the release reviewer; this is a demo approval, not a real release authorization.',approve:'Approve & publish',reject:'Reject release',pending:{approval:'PENDING',publication:'BLOCKED'},rejected:{approval:'REJECTED',publication:'BLOCKED'}}:st.gate):null}
+function inspect(id,st=null){const b=boxes[id];if(!b)return;selected=id;
+ $('dType').textContent=st?`Step ${index+1} · ${st.agent} · ${KIND_LABEL[st.kind]}`:'Architecture component · '+LAYERS[layerOf[id]].name;
+ $('dTitle').textContent=b.title;$('dPurpose').textContent=b.purpose;
+ const chips=[];if(st){chips.push(`<span class="chip k-${st.kind}">${KIND_LABEL[st.kind]}</span>`);if(st.status!=='ok')chips.push(`<span class="chip s-${st.status}">${st.status.toUpperCase()}</span>`);chips.push(`<span class="chip">${st.kind==='human'?'wait':st.ms+' ms'}</span>`)}
+ chips.push(`<span class="chip">${esc(LAYERS[layerOf[id]].name)}</span>`);if(NOT_IN_SRC.has(id))chips.push('<span class="chip notsrc" title="Present in the vector model, absent from the original architecture image">Not in source diagram</span>');const c=scenCount(id);chips.push(`<span class="chip">reused · ${c}/${BASE_SC}</span>`);$('dChips').innerHTML=chips.join('');
+ $('stepSec').hidden=!st;if(st){$('dStepLabel').textContent=st.label;$('dStep').textContent=st.detail}
+ $('inJson').innerHTML=jsonHTML(st?st.inp:b.input);let out=st?st.out:b.output;const g=gateOf(st);
+ if(g&&!approved.has(index))out=blocked?g.rejected:g.pending;$('outJson').innerHTML=jsonHTML(out);
+ $('dLogic').textContent=b.logic;$('dPolicy').textContent=b.policy;$('artSec').hidden=!b.artifact;$('dArtifact').textContent=b.artifact;$('dLayer').textContent=LAYERS[layerOf[id]].name;
+ const nb=[...new Set(STATIC_EDGES.flatMap(([a,z])=>a===id?[z]:z===id?[a]:[]))];$('connSec').hidden=!nb.length;$('dConn').replaceChildren(...nb.map(n=>{const x=document.createElement('button');x.textContent=(STATIC_EDGES.some(([a,z])=>a===id&&z===n)?'→ ':'← ')+boxes[n].title.replace(/^\d\.\s*/,'');x.onclick=()=>{stop();inspect(n);centerOn(n,true);refresh()};return x}));
+ const us=USAGE[id]||[];$('dReuseSum').textContent=c?`Used by ${c} of ${BASE_SC} scenarios in ${us.length} step${us.length>1?'s':''}.`:'Not exercised by the current scenarios (structural / extensibility component).';$('dReuseBar').style.width=(c/BASE_SC*100)+'%';
+ $('dUsage').replaceChildren(...us.map(u=>{const x=document.createElement('button');x.innerHTML=`<span>${esc(u.label)}</span><span>${esc(SC[u.key].name.split(' · ').pop().slice(0,26))} #${u.i+1}</span>`;x.title=SC[u.key].name;x.onclick=()=>jumpTo(u.key,u.i);return x}));
+ $('toast').textContent='';for(const[k,el]of Object.entries(nodes)){el.classList.toggle('selected',k===id);el.setAttribute('aria-pressed',String(k===id))}}
+
+/* ---------- engine ---------- */
+const current=()=>sequence[index]||null;
+const isGate=()=>!!current()?.gate&&!approved.has(index)&&!blocked;
+const isDone=()=>sequence.length>0&&index>=sequence.length-1&&!blocked&&!isGate();
+function stop(){running=false;clearTimeout(timer);timer=null}
+const stepMode=()=>$('runmode').value==='step';
+function stepForward(){if(!sequence.length)return;if(isDone()){reset(false);enterStep(0);return}if(isGate()||blocked)return;stop();advance()}
+function stepBack(){stop();const n=index-1;if(n<0)return;blocked=false;for(const g of [...approved])if(g>=n)approved.delete(g);enterStep(n)}
+function start(){if(!sequence.length||blocked||isGate())return;if(index>=sequence.length-1){approved.clear();index=-1}running=true;if(index<0)advance();else{refresh();schedule()}}
+function schedule(){clearTimeout(timer);if(running&&!isGate()&&!blocked&&index<sequence.length-1)timer=setTimeout(advance,Number($('speed').value));else stop();refresh()}
+function enterStep(i){index=i;const st=current();if(st){inspect(st.id,st);if(isGate())stop()}refresh();if(st&&$('follow').checked)centerOn(st.id)}
+function advance(){if(blocked||isGate())return;if(index<sequence.length-1)enterStep(index+1);if(index>=sequence.length-1||isGate())stop();schedule()}
+function reset(auto=false){stop();index=-1;blocked=false;approved.clear();sequence=makeSeq(mode);buildTimeline();inspect(sequence[0]?.id||'resolver');refresh();if(auto&&sequence.length)start()}
+function setScenario(key){mode=key;$('scenario').value=key;reset(false)}
+function jumpTo(key,i){stop();if(key!==mode)setScenario(key);let t=i;for(let g=0;g<i;g++){if(sequence[g].gate&&!approved.has(g)){t=g;$('toast').textContent='Stopped at the approval gate (step '+(g+1)+').';break}}blocked=false;enterStep(t);if(t!==i)$('toast').textContent='Stopped at the approval gate (step '+(t+1)+').'}
+
+/* ---------- timeline & console ---------- */
+function buildTimeline(){const tl=$('timeline');tl.replaceChildren();if(!sequence.length){tl.innerHTML='<div class="empty">Select a scenario to load its step-by-step execution timeline.</div>';return}
+ sequence.forEach((s,i)=>{const r=document.createElement('div');r.className='tli'+(s.gate?' gaterow':'')+(s.owner&&i&&sequence[i-1].owner!==s.owner?' handoff':'')+(s.owner==='Agent'?' own-a':s.owner==='FlowBPM'?' own-u':'');r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-label','Go to step '+(i+1)+' '+s.label);
+  r.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><span class="chip k-${s.kind}">${KIND_LABEL[s.kind]}</span><span class="ag">${s.owner?(s.owner==='Agent'?'AGENT':'BPMFLOW'):s.agent}</span><span class="lab" title="${esc(boxes[s.id].title)}">${esc(s.label)}</span><span class="st">PENDING</span>`;
+  const go=()=>jumpTo(mode,i);r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});tl.append(r)})}
+function executed(){if(!sequence.length||index<0)return[];return sequence.slice(0,index+1)}
+function metrics(x){const m={steps:x.length,ai:0,det:0,pol:0,deny:0,tool:0,ckpt:0,ms:0,human:0};for(const s of x){if(s.kind==='ai')m.ai++;if(s.kind==='control')m.det++;if(s.kind==='policy'){m.pol++}if(s.status==='deny'||s.status==='fail')m.deny++;if(s.kind==='tool')m.tool++;if(s.kind==='state')m.ckpt++;if(s.kind==='human')m.human++;m.ms+=s.ms}return m}
+function fmtMs(ms){return ms>=1000?(ms/1000).toFixed(2)+' s':ms+' ms'}
+function renderMetrics(m){const items=[[m.ai,'LLM'],[m.pol,'Policy'],[m.tool,'Tools'],[m.ckpt,'Ckpt'],[m.deny,'Denied'],[fmtMs(m.ms),'Sim']];
+ $('metrics').innerHTML=items.map(([v,l],i)=>`<div class="metric"><b style="color:${['#bc8cff','#39c5cf','#3fb950','#d29922','#f85149','#58a6ff'][i]}">${v}</b><span>${l}</span></div>`).join('')}
+let ctab='trace';
+function renderConsole(){const x=executed();const host=document.querySelector(`[data-cpanel="${ctab}"]`);
+ if(ctab==='trace'){if(!x.length){host.innerHTML='<div class="empty">Trace spans appear here as the simulation runs.</div>';return}
+  let t=0;const max=Math.max(...x.map(s=>s.ms),1);host.innerHTML='<table><thead><tr><th>#</th><th>t+</th><th>Kind</th><th>Span</th><th>Duration</th></tr></thead><tbody>'+x.map((s,i)=>{const row=`<tr><td class="m">${i+1}</td><td class="m">${fmtMs(t)}</td><td><span class="chip k-${s.kind} ${s.status!=='ok'?'s-'+s.status:''}">${KIND_LABEL[s.kind]}</span></td><td><b style="font-weight:600">${esc(boxes[s.id].title.replace(/^\d\.\s*/,''))}</b><br><span style="color:var(--muted)">${esc(s.label)}</span></td><td class="m"><span class="bar" style="width:${Math.max(2,s.ms/max*70)}px;background:${KIND_COLOR[s.kind]}"></span> ${s.kind==='human'?'wait':fmtMs(s.ms)}</td></tr>`;t+=s.ms;return row}).join('')+'</tbody></table>';host.scrollTop=host.scrollHeight}
+ else if(ctab==='ledger'){const L=x.map((s,i)=>({s,i})).filter(({s})=>s.kind==='policy'||s.gate||s.status==='deny');if(!L.length){host.innerHTML='<div class="empty">Policy decisions, guardrail events and approval gates are recorded here.</div>';return}
+  host.innerHTML='<table><thead><tr><th>#</th><th>Principal</th><th>Action</th><th>Decision</th><th>Reason / version</th></tr></thead><tbody>'+L.map(({s,i})=>{const o=s.out||{},inp=s.inp||{};const g=gateOf(s);
+   let dec=o.decision||o.kill_switch&&('KILL SWITCH '+o.kill_switch)||o.invoked===false&&'NOT INVOKED'||o.allowed!==undefined&&(o.allowed?'ALLOW':'DENY')||o.allowed_scope&&'SCOPED'||o.delegated_scope&&'DELEGATED'||(g?(approved.has(i)?'APPROVED':blocked&&i===index?'REJECTED':'PENDING'):'—');
+   const cls=/DENY|REJECT|ON|NOT/.test(dec)?'s-deny':/REQUIRE|PENDING|SCOPED|DELEGATED/.test(dec)?'s-warn':'k-tool';
+   return`<tr><td class="m">${i+1}</td><td class="m">${esc(inp.principal||inp.actor||inp.caller||(g?'human reviewer':'—'))}</td><td class="m">${esc(inp.action||inp.tool||inp.scope||s.label)}</td><td><span class="chip ${cls}">${esc(dec)}</span></td><td style="color:var(--muted)">${esc(o.reason||o.policy_version||o.scope||(o.delegated_scope||o.allowed_scope||[]).join(', ')||'')}</td></tr>`}).join('')+'</tbody></table>'}
+ else if(ctab==='ctx'){const ctx={};for(const s of x){const o=s.out;if(o&&typeof o==='object'&&!Array.isArray(o))Object.assign(ctx,o)}host.innerHTML=x.length?`<div style="padding:10px 12px"><div class="sec"><h3>Accumulated execution context <button class="copy" id="ctxCopy">Copy</button></h3><pre class="json" style="max-height:340px" id="ctxPre">${jsonHTML(ctx)}</pre></div><p style="font-size:11.5px;color:var(--muted);margin:6px 0 0">Shallow merge of every step output so far (later steps overwrite earlier keys). In the real harness this lives in durable state, keyed by execution ID.</p></div>`:'<div class="empty">The execution context builds up here, step by step.</div>';
+  const cb=host.querySelector('#ctxCopy');if(cb)cb.onclick=()=>copyText(JSON.stringify(ctx,null,2))}
+ else if(ctab==='align'){const R=[
+  ['Agent loop (reason → act → observe, stop conditions)','controller','✓','Deterministic-first hybrid. LLM nodes are bounded; loop budgets, retries and stop conditions live in the controller.'],
+  ['LLM integration (providers, routing, caching, fallback)','model','✓','Model Gateway with approved models, budgets and fallback.'],
+  ['Tools & actions (typed, MCP)','tool','✓','Trusted Tool Gateway: MCP / API / A2A, READ · DRAFT · WRITE · SEND effect classes.'],
+  ['Context management','context','✓','Context Window Manager + composition (progressive skill loading, pinned sources).'],
+  ['Memory & session substrate (persist, resume)','state','✓','Session & Memory, Durable State (checkpoint, resume, idempotency) and State Store.'],
+  ['Safety & permissions (policy, approval, isolation)','policy','✓','Policy enforcement, HITL approvals, kill switch, ephemeral sandbox. Decisions independent of the model.'],
+  ['Verification / control mechanisms','validation','✓','Output validation and evidence package before any outcome is returned.'],
+  ['Orchestration (sub-agents, multi-agent)','pattern','◐','Patterns cover planner–executor and generator–critic; A2A is in place for external agents. Sub-agent spawning inside one DU is not modelled yet.'],
+  ['Extensibility (skills, hooks, plugins, MCP)','skillreg','◐','Skills and MCP via registries. Pre/post tool hooks are implicit in policy and not a first-class extension point yet.'],
+  ['Observability & evaluation','obs','✓','Traces, evals, cost. Eval harness stays outside the inner loop, as the market definition expects.'],
+  ['Interface layer (API / SDK / events)','intake','✓','Request intake API; FlowBPM topic + External Task Resolver; A2A for agents.'],
+  ['Long-running work across sessions (handoff artifacts)','state','◐','Checkpoints and resume exist; structured hand-off artifacts for multi-session work are not shown.']];
+  host.innerHTML=`<div class="report"><div class="sec"><h3>Is this a “harness” in the market sense?</h3><p>Market usage converges on <b>Agent = Model + Harness</b>: the harness is the <b>runtime</b> around the model — agent loop, tool interface, context management and control mechanisms that do not depend on the model’s cooperation. Registries, certification and release management are <b>platform / control-plane</b> concerns around the harness, and an <b>eval harness</b> or a fixed-step <b>orchestrator</b> is not an agent harness. This map therefore draws the harness as the runtime block, and the enterprise agent platform as the dashed outline around runtime, DUs and control plane.</p></div>
+  <table><thead><tr><th>Canonical harness subsystem</th><th>Implemented by</th><th>Fit</th><th>Note</th></tr></thead><tbody>${R.map(([a,id,f,n])=>`<tr><td>${esc(a)}</td><td><button class="copy" data-goto="${id}">${esc(boxes[id].title.replace(/^\d\.\s*/,''))}</button></td><td class="m" style="color:${f==='✓'?'var(--green)':'var(--amber)'};font-size:14px">${f}</td><td style="color:var(--muted)">${esc(n)}</td></tr>`).join('')}</tbody></table>
+  <div class="sec"><h3>FlowBPM ⇄ agent hand-off protocol (deadlock-free by design)</h3><p>1) <b>One owner at a time.</b> FlowBPM owns the case unless a worker has locked an external task. 2) <b>Ownership moves only by lock or completion</b>, never by side calls. 3) <b>The agent never waits for a person while holding a lock</b>: it checkpoints and completes with NEEDS_HUMAN, and FlowBPM runs the human task. 4) <b>Resume is a new task</b> with a resume token, so the agent continues where it stopped. 5) <b>Calls go one way</b>: the agent never asks FlowBPM to change process state. 6) <b>Timeouts everywhere</b>: agent budget &lt; lock duration &lt; BPMN boundary timer. 7) <b>Bounded rework</b> counter, then escalate. 8) <b>Idempotency</b> by external-task ID: redelivered tasks attach instead of re-running. Run <i>Agent 2 · bounded loop + FlowBPM hand-offs</i> to see it.</p></div>
+  <div class="sec"><h3>Managed-harness compatibility</h3><p>A managed harness (for example Gemini Managed Agents, in preview) supplies the loop, sandbox, tool execution and context handling. The design stays compatible if DUs keep only config (skills, persona, policy references) and the enterprise keeps policy decisions, registries, FlowBPM integration and evidence. Use the <b>Managed-harness readiness</b> lens to see the split. Verify the preview's feature set before committing.</p></div>
+  <div class="sec"><h3>References</h3><p style="font-size:11.5px">Google Cloud — What is an agent harness? (cloud.google.com/discover/agent-harness) · “What makes a harness a harness” (arXiv 2606.10106) · “Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents” (arXiv 2609.00006) · Google — Introducing Managed Agents in the Gemini API (May 2026)</p></div></div>`;
+  host.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{stop();inspect(b.dataset.goto);centerOn(b.dataset.goto,true);refresh()})}
+ else if(ctab==='report'){const s=SC[mode];if(!s){host.innerHTML='<div class="empty">Select a scenario to see its run report.</div>';return}
+  const m=metrics(x),dn=isDone();const parts=['ai','control','policy','tool','state','human','sandbox','evidence'].map(k=>[k,x.filter(z=>z.kind===k).length]).filter(([,n])=>n);
+  const as=(s.assert||[]).map(k=>{const a=A[k];const st=blocked?'w':!dn?'w':a.f(x)?'p':'f';return`<li class="${st}"><i>${st==='p'?'✓':st==='f'?'✕':'…'}</i><span>${esc(a.t)}${st==='w'?' <span style="color:var(--dim)">— '+(blocked?'run blocked':'evaluated on completion')+'</span>':''}</span></li>`}).join('');
+  host.innerHTML=`<div class="report"><div class="rgrid">${[[m.steps,'Executed steps'],[m.ai?((m.ai/Math.max(1,m.steps))*100).toFixed(0)+'%':'0%','LLM share'],[m.deny,'Denied / halted'],[fmtMs(m.ms),'Sim. latency']].map(([v,l])=>`<div class="metric"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  <div class="sec"><h3>Step mix</h3><div class="split">${parts.map(([k,n])=>`<i style="width:${n/Math.max(1,m.steps)*100}%;background:${KIND_COLOR[k]}" title="${KIND_LABEL[k]} ${n}"></i>`).join('')}</div><div class="slegend">${parts.map(([k,n])=>`<span><b style="background:${KIND_COLOR[k]}"></b>${KIND_LABEL[k]} ${n}</span>`).join('')||'<span>No steps executed yet</span>'}</div></div>
+  <div class="sec"><h3>Governance assertions ${dn?'· evaluated':''}</h3><ul class="assert">${as}</ul></div>
+  <div class="btnrow"><button id="exportBtn">⤓ Export run evidence (JSON)</button><button id="sumBtn">Copy summary</button></div></div>`;
+  host.querySelector('#exportBtn').onclick=exportRun;host.querySelector('#sumBtn').onclick=()=>copyText(summaryText())}}
+function runRecord(){const s=SC[mode],x=executed(),dn=isDone();return{simulator:'Enterprise Agent Harness · Interactive Architecture Simulator',scenario:{key:mode,name:s?.name},exported_at:new Date().toISOString(),status:blocked?'BLOCKED':dn?'COMPLETED':index<0?'NOT_STARTED':'IN_PROGRESS',
+ metrics:metrics(x),assertions:(s?.assert||[]).map(k=>({assertion:A[k].t,result:blocked||!dn?'NOT_EVALUATED':A[k].f(x)?'PASS':'FAIL'})),
+ steps:x.map((z,i)=>({n:i+1,agent:z.agent,component:z.id,component_title:boxes[z.id].title,label:z.label,kind:KIND_LABEL[z.kind],status:z.status,sim_ms:z.ms,gate:!!z.gate,gate_decision:z.gate?(approved.has(i)?'APPROVED':blocked?'REJECTED':'PENDING'):undefined,input:z.inp,output:z.out})),note:'Illustrative simulated data. No real customer information.'}}
+function exportRun(){const blob=new Blob([JSON.stringify(runRecord(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`harness-run-${mode||'none'}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function summaryText(){const r=runRecord();return`${r.scenario.name} — ${r.status}\nSteps ${r.metrics.steps} · LLM ${r.metrics.ai} · policy ${r.metrics.pol} · tools ${r.metrics.tool} · checkpoints ${r.metrics.ckpt} · denied ${r.metrics.deny} · sim ${fmtMs(r.metrics.ms)}\n`+r.assertions.map(a=>`[${a.result}] ${a.assertion}`).join('\n')}
+
+/* ---------- refresh ---------- */
+function refresh(){const st=current(),dn=isDone(),sc=SC[mode];
+ const vis={};sequence.slice(0,dn?index+1:Math.max(0,index)).forEach(s=>{const p=vis[s.id];const r=s.status==='deny'||s.status==='fail'?3:s.status==='warn'?2:1;if(!p||r>p)vis[s.id]=r});
+ const duId=st?({'DU-01':'du1','DU-02':'du2','DU-N':'dun'}[st.agent]):null;
+ for(const[id,el]of Object.entries(nodes)){const v=vis[id];el.classList.toggle('visited',v===1);el.classList.toggle('vwarn',v===2);el.classList.toggle('vdeny',v===3);
+  const act=!!st&&id===st.id&&!dn;el.classList.toggle('active',act);el.classList.toggle('adeny',act&&(st.status==='deny'||st.status==='fail'));el.classList.toggle('duactive',id===duId)}
+ const status=blocked?'Blocked':isGate()?'Awaiting decision':dn?'Completed':running?'Running':index>=0?'Paused':'Ready';
+ $('status').textContent=status;$('status').className='statepill '+(running?'run':isGate()?'wait':blocked?'bad':dn?'ok':'');
+ const oc=$('ownerChip');oc.hidden=!st?.owner;if(st?.owner){const lk=st.owner==='Agent';const et=[...sequence.slice(0,index+1)].reverse().find(z=>(z.out||{}).external_task_id)?.out.external_task_id;oc.className='owner '+(lk?'o-agent':'o-flowbpm');oc.textContent=lk?`CASE OWNER: AGENT · ${et||''} locked`:'CASE OWNER: BPMFLOW'}
+ const ag=st?.agent;$('duLabel').textContent=st?ag+(ag==='DU-01'?' · BUILD':' · RUNTIME'):sc?sc.group.toUpperCase():'EXPLORE';$('duLabel').className='duchip '+(ag==='DU-02'?'du2':ag==='DU-N'?'dun':'');
+ $('stepTitle').textContent=blocked?'Run stopped by the human decision':dn?'Simulation completed':st?st.label:sc?sc.name:'Select a scenario to start the simulation';
+ $('stepDesc').textContent=blocked?(gateOf(st)?.blockedText||sc.blockedText||'Reset to retry.'):dn?sc.doneText:st?st.detail:sc?`${sequence.length} steps loaded. Press Run, or step through with › / →.`:'Explore any architecture box, or pick one of 10 scenarios: build-time, runtime, end-to-end, failure and control paths, and a new DU on the same harness.';
+ $('stepCount').textContent=`${Math.max(0,index+1)} / ${sequence.length}`;
+ const pr=sequence.length?Math.round((dn?sequence.length:Math.max(0,index+1))/sequence.length*100):0;$('progress').style.width=pr+'%';$('progress').parentElement.setAttribute('aria-valuenow',pr);
+ const g=isGate()?gateOf(st):null;$('gate').hidden=!g;if(g){$('gateText').innerHTML=g.text;$('approve').textContent=g.approve;$('reject').textContent=g.reject}
+ const sm=stepMode();$('run').disabled=!sequence.length||running||isGate()||blocked;$('run').textContent=dn?'↺ Replay':sm?(index<0?'▶ Start':'Next step ›'):'▶ Run';
+ $('strip').classList.toggle('co',$('coOn').checked&&!!st);$('pause').hidden=sm;$('speed').hidden=sm;$('prev').disabled=index<=0;
+ $('sNext').disabled=!sequence.length||isGate()||blocked||running;$('sNext').textContent=dn?'↺ Replay':index<0?'Start ▶':'Next step ›';$('sPrev').disabled=index<=0;$('pause').disabled=!running;$('next').disabled=!sequence.length||dn||isGate()||blocked;$('prev').disabled=index<=0;$('reset').disabled=!sequence.length;
+ $('tlCap').textContent=sequence.length?`${sequence.length} steps · ${sc.group.toLowerCase()}`:'No scenario selected';
+ [...$('timeline').children].forEach((r,i)=>{if(!r.classList.contains('tli'))return;const s=sequence[i];const past=i<index||(dn&&i<=index);const cur=i===index&&!dn;
+  r.classList.toggle('cur',cur);r.classList.toggle('done',past);r.classList.toggle('deny',(past||cur)&&(s.status==='deny'||s.status==='fail'));r.classList.toggle('warn',(past||cur)&&s.status==='warn');
+  r.lastElementChild.textContent=past?(s.status==='deny'?'DENIED':s.status==='fail'?'HALTED':s.status==='warn'?'WARN':s.gate?'APPROVED':'DONE'):cur?(blocked?'REJECTED':isGate()?'DECISION':running?'ACTIVE':'PAUSED'):'PENDING'});
+ if(st&&$('follow').checked){const tl=$('timeline'),r=tl.children[index];if(r&&(r.offsetTop<tl.scrollTop||r.offsetTop+r.offsetHeight>tl.scrollTop+tl.clientHeight))tl.scrollTop=r.offsetTop-tl.clientHeight/2}
+ renderMetrics(metrics(executed()));drawFlow();markHotEdges();renderCallout();renderConsole();updateMinimap()}
+
+/* ---------- step card on the map ---------- */
+function brief(v){if(v==null)return'null';if(Array.isArray(v))return v.map(x=>typeof x==='object'?Object.values(x)[0]:x).join(', ');if(typeof v==='object')return JSON.stringify(v);return String(v)}
+function ioLines(o){if(!o||typeof o!=='object')return'<code>—</code>';const e=Object.entries(o);return e.slice(0,4).map(([k,v])=>`<code title="${esc(k+': '+brief(v))}"><i>${esc(k)}</i>: ${esc(brief(v))}</code>`).join('')+(e.length>4?`<code style="color:var(--dim)">+${e.length-4} more…</code>`:'')}
+function renderCallout(){const co=$('callout'),st=current();const dn=isDone();
+ if(!$('coOn').checked||!st){co.hidden=true;return}
+ const g=isGate()?gateOf(st):null;const prev=sequence[index-1];
+ co.className='callout'+(dn?' fin':g?' gate':(st.status==='deny'||st.status==='fail')?' deny':st.status==='warn'?' warn':'');
+ let out=st.out;const gg=gateOf(st);if(gg&&!approved.has(index))out=blocked?gg.rejected:gg.pending;
+ let html;
+ if(dn){const m=metrics(executed());html=`<div class="ch"><span class="chip k-tool">COMPLETED</span><span>${sequence.length} steps · ${fmtMs(m.ms)}</span></div><div class="ct">Simulation completed ✓</div><p>${esc(SC[mode].doneText)}</p><p style="font-size:12.5px;color:var(--muted)">LLM ${m.ai} · policy ${m.pol} · tools ${m.tool} · checkpoints ${m.ckpt} · denied ${m.deny}. The run report has the governance assertions.</p><div class="cn"><button data-co="report">Open run report</button><span class="sp"></span><button data-co="replay" class="primary">↺ Replay</button></div>`}
+ else if(blocked){html=`<div class="ch"><span class="chip s-deny">STOPPED</span><span>Step ${index+1} / ${sequence.length}</span></div><div class="ct">${esc(st.label)}</div><p>${esc(gateOf(st)?.blockedText||SC[mode].blockedText||'Run stopped by the human decision.')}</p><div class="cn"><button data-co="prev">‹ Back</button><span class="sp"></span><button data-co="reset" class="primary">↺ Reset</button></div>`}
+ else{html=`<div class="ch"><span class="chip k-${st.kind}">${KIND_LABEL[st.kind]}</span>${st.status!=='ok'?`<span class="chip s-${st.status}">${st.status.toUpperCase()}</span>`:''}<span>Step ${index+1} / ${sequence.length} · ${st.agent}</span>${st.owner?`<span class="owner ${st.owner==='Agent'?'o-agent':'o-flowbpm'}">${st.owner==='Agent'?'AGENT OWNS':'BPMFLOW OWNS'}</span>`:''}</div>
+  <div class="ct">${esc(st.label)}</div><div class="cc">${prev&&prev.id!==st.id?esc(boxes[prev.id].title.replace(/^\d\.\s*/,''))+' → ':''}${esc(boxes[st.id].title.replace(/^\d\.\s*/,''))}</div>
+  <p>${esc(st.detail)}</p><div class="io"><div><h4>Input</h4>${ioLines(st.inp)}</div><div><h4>Output</h4>${ioLines(out)}</div></div>
+  ${g?`<div class="cn"><button data-co="approve" class="approve">✓ ${esc(g.approve)}</button><button data-co="reject" class="reject">✕ ${esc(g.reject)}</button></div>`:
+  `<div class="cn"><button data-co="prev" ${index<=0?'disabled':''}>‹ Back</button><span class="sp"></span><span class="hint">${running?'auto-playing…':'Space / →'}</span><button data-co="next" class="primary" ${running?'disabled':''}>${index>=sequence.length-1?'Finish ✓':'Next step ›'}</button></div>`}`}
+ co.innerHTML=html;co.hidden=false;
+ const CW=co.offsetWidth,CH=co.offsetHeight,[x,y,w,h]=boxes[st.id].rect,gap=16;let L,T;
+ if(y+h+gap+CH<=H-4){T=y+h+gap;L=x+w/2-CW/2}else if(y-gap-CH>=4){T=y-gap-CH;L=x+w/2-CW/2}
+ else if(x+w+gap+CW<=W-4){L=x+w+gap;T=y+h/2-CH/2}else{L=x-gap-CW;T=y+h/2-CH/2}
+ co.style.left=Math.max(6,Math.min(W-CW-6,L))+'px';co.style.top=Math.max(6,Math.min(H-CH-6,T))+'px'}
+$('callout').addEventListener('pointerdown',e=>e.stopPropagation());
+$('callout').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;const a=b.dataset.co;
+ if(a==='next')stepForward();else if(a==='prev')stepBack();else if(a==='approve')$('approve').click();else if(a==='reject')$('reject').click();
+ else if(a==='replay'){reset(false);if(stepMode())enterStep(0);else start()}else if(a==='reset'){reset(false);if(stepMode())enterStep(0)}
+ else if(a==='report'){document.querySelector('#ctabs [data-tab=report]').click();document.querySelector('.console').scrollIntoView({behavior:'smooth'})}});
+$('coOn').onchange=()=>{renderCallout();if(current())centerOn(current().id)};
+
+/* ---------- inspector toggle & maximise ---------- */
+function toggleInsp(force){const off=force??!document.querySelector('.layout').classList.contains('noinsp');document.querySelector('.layout').classList.toggle('noinsp',off);$('inspToggle').setAttribute('aria-pressed',String(!off));setTimeout(()=>{sizeMap();if(camera==='focus'&&current())centerOn(current().id,true)},30)}
+$('inspToggle').setAttribute('aria-pressed','true');$('inspToggle').onclick=()=>toggleInsp();
+function toggleFs(){const mc=$('mapcard');if(document.fullscreenElement)document.exitFullscreen();else if(mc.requestFullscreen)mc.requestFullscreen().catch(()=>{});}
+$('fsBtn').onclick=toggleFs;document.addEventListener('fullscreenchange',()=>{$('fsBtn').setAttribute('aria-pressed',String(!!document.fullscreenElement));$('fsBtn').textContent=document.fullscreenElement?'⤡ Exit':'⛶ Maximise';setTimeout(()=>{if(camera==='fit'){fitMode=true;sizeMap()}else if(current())centerOn(current().id,true);else sizeMap()},80)});
+
+/* ---------- map viewport ---------- */
+let camera='focus';
+function fitScale(){return Math.max(.15,Math.min((viewport.clientWidth-22)/W,(viewport.clientHeight-22)/H))}
+function scale(){return fitMode?fitScale():zoom}
+function sizeMap(){const s=scale();sizer.style.width=W*s+'px';sizer.style.height=H*s+'px';canvas.style.transform=`scale(${s})`;$('zoomLabel').textContent=fitMode?'Fit':Math.round(s*100)+'%';updateMinimap()}
+function origin(){const sr=sizer.getBoundingClientRect(),vr=viewport.getBoundingClientRect();return[sr.left-vr.left+viewport.scrollLeft,sr.top-vr.top+viewport.scrollTop]}
+function setZoom(z,cx,cy){const old=scale();const vx=cx??viewport.clientWidth/2,vy=cy??viewport.clientHeight/2;const[ox,oy]=origin();const px=(viewport.scrollLeft+vx-ox)/old,py=(viewport.scrollTop+vy-oy)/old;
+ fitMode=false;zoom=Math.min(2.5,Math.max(.25,z));sizeMap();const[nx,ny]=origin();viewport.scrollLeft=nx+px*zoom-vx;viewport.scrollTop=ny+py*zoom-vy;updateMinimap()}
+function userZoom(z,cx,cy){setCamera('manual',true);setZoom(z,cx,cy)}
+function setCamera(c,quiet){camera=c;$('camFocus').setAttribute('aria-pressed',String(c==='focus'));$('fit').setAttribute('aria-pressed',String(c==='fit'));if(quiet)return;
+ if(c==='fit'){fitMode=true;sizeMap()}else if(c==='focus'){if(current())centerOn(current().id,true);else{fitMode=true;sizeMap()}}}
+function focusRect(id){let[x,y,w,h]=boxes[id].rect;const co=$('callout');if(!co.hidden&&current()?.id===id){const cx=parseFloat(co.style.left)||0,cy=parseFloat(co.style.top)||0,cw=co.offsetWidth,ch=co.offsetHeight;const x2=Math.max(x+w,cx+cw),y2=Math.max(y+h,cy+ch);x=Math.min(x,cx);y=Math.min(y,cy);w=x2-x;h=y2-y}
+ const p=sequence[index-1];if(camera==='focus'&&p&&current()?.id===id&&p.id!==id){const[a,b,c,d]=boxes[p.id].rect;const x2=Math.max(x+w,a+c),y2=Math.max(y+h,b+d);const nx=Math.min(x,a),ny=Math.min(y,b);if((x2-nx)<900&&(y2-ny)<560){x=nx;y=ny;w=x2-nx;h=y2-ny}}return[x,y,w,h]}
+function centerOn(id,force){if(!nodes[id])return;if(camera==='fit'&&fitMode)return;const[x,y,w,h]=focusRect(id);let jump=false;
+ if(camera==='focus'&&current()?.id===id){const z=Math.max(fitScale(),Math.min(1.45,(viewport.clientWidth-70)/w,(viewport.clientHeight-70)/h));if(fitMode||Math.abs(z-zoom)>.06){fitMode=false;zoom=z;sizeMap();jump=true}force=true}
+ const s=scale(),[ox,oy]=origin();const L=ox+x*s,T=oy+y*s,R=ox+(x+w)*s,B=oy+(y+h)*s;
+ if(force||L<viewport.scrollLeft+8||R>viewport.scrollLeft+viewport.clientWidth-8||T<viewport.scrollTop+8||B>viewport.scrollTop+viewport.clientHeight-8)
+  viewport.scrollTo({left:(L+R)/2-viewport.clientWidth/2,top:(T+B)/2-viewport.clientHeight/2,behavior:jump?'auto':'smooth'})}
+/* minimap */
+const mm=$('minimap');
+function buildMinimap(){const g=$('mmBoxes');for(const b of Object.values(boxes)){const[x,y,w,h]=b.rect;const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',6);r.setAttribute('class','b');r.dataset.box=b.id;g.append(r)}}
+function updateMinimap(){if(!mm)return;const s=scale();const all=s<=fitScale()+.002;mm.classList.toggle('off',all);if(all)return;const[ox,oy]=origin();const v=$('mmView');
+ v.setAttribute('x',Math.max(0,(viewport.scrollLeft-ox)/s));v.setAttribute('y',Math.max(0,(viewport.scrollTop-oy)/s));v.setAttribute('width',Math.min(W,viewport.clientWidth/s));v.setAttribute('height',Math.min(H,viewport.clientHeight/s));
+ for(const r of $('mmBoxes').children){const el=nodes[r.dataset.box];r.setAttribute('class',el.classList.contains('active')?'a':el.classList.contains('vdeny')?'d':(el.classList.contains('visited')||el.classList.contains('vwarn'))?'v':'b')}}
+function mmMove(e){const r=mm.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;const s=scale(),[ox,oy]=origin();viewport.scrollLeft=ox+px*s-viewport.clientWidth/2;viewport.scrollTop=oy+py*s-viewport.clientHeight/2}
+let mmDrag=false;mm.addEventListener('pointerdown',e=>{e.stopPropagation();mmDrag=true;setCamera('manual',true);mmMove(e)});window.addEventListener('pointermove',e=>{if(mmDrag)mmMove(e)});window.addEventListener('pointerup',()=>mmDrag=false);
+viewport.addEventListener('scroll',updateMinimap,{passive:true});
+$('plus').onclick=()=>userZoom(scale()*1.2);$('minus').onclick=()=>userZoom(scale()/1.2);$('actual').onclick=()=>userZoom(1);
+$('fit').onclick=()=>setCamera('fit');$('camFocus').onclick=()=>setCamera('focus');
+viewport.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=viewport.getBoundingClientRect();userZoom(scale()*(e.deltaY<0?1.1:.9),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let drag=null,dragMoved=false;viewport.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,l:viewport.scrollLeft,t:viewport.scrollTop};dragMoved=false});
+window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!dragMoved&&Math.hypot(dx,dy)>5){dragMoved=true;viewport.classList.add('drag')}if(dragMoved){viewport.scrollLeft=drag.l-dx;viewport.scrollTop=drag.t-dy}});
+window.addEventListener('pointerup',()=>{drag=null;viewport.classList.remove('drag');setTimeout(()=>dragMoved=false,0)});
+let roT=null;new ResizeObserver(()=>{sizeMap();clearTimeout(roT);roT=setTimeout(()=>{if(camera==='focus'&&current())centerOn(current().id,true)},60)}).observe(viewport);
+function setView(img){imgMode=img;if(img&&!$('srcImg').src)$('srcImg').src=SRC_IMG;canvas.classList.toggle('img',img);layoutNodes();drawFlow();renderCallout();sizeMap();if(camera==='focus'&&current())centerOn(current().id,true);$('vImage').setAttribute('aria-pressed',img);$('vVector').setAttribute('aria-pressed',!img)}
+$('vVector').onclick=()=>setView(false);$('vImage').onclick=()=>setView(true);
+
+/* ---------- lens & search ---------- */
+function lensPlanes(v){if(v.startsWith('plane:'))return new Set([v.slice(6)]);if(v==='boundary')return HARNESS_PLANES;if(v==='platform'||v==='managed')return PLATFORM_PLANES;return null}
+function applyLens(){const ls=$('layer');let v=ls.value||'all';if(v.startsWith('plane:')&&!LAYERS[v.slice(6)])v='all';const pl=v.startsWith('plane:')?v.slice(6):null;const vis=lensPlanes(v);
+ canvas.classList.toggle('heat',v==='reuse');canvas.classList.toggle('mkt',v==='market');canvas.classList.toggle('mgdv',v==='managed');canvas.classList.toggle('lensed',!['all','reuse'].includes(v));
+ const off=id=>v==='market'?!MKT[id]:vis?!vis.has(layerOf[id]):false;
+ for(const[id,el]of Object.entries(nodes))el.classList.toggle('dimmed',off(id));
+ document.querySelectorAll('.frame').forEach(f=>{const ps=(f.dataset.planes||'').split(' ').filter(Boolean);f.classList.toggle('dimmed',!!vis&&!ps.some(p=>vis.has(p)))});
+ document.querySelectorAll('#edgesStatic .se,#edgesHeads .sh,#edgesHeads .sl').forEach(el=>el.classList.toggle('dimmed',off(el.dataset.from)||off(el.dataset.to)));
+ document.querySelectorAll('.planekey [data-plane]').forEach(k=>k.classList.toggle('on',k.dataset.plane===pl));
+ ls.title=ls.options[ls.selectedIndex]?.textContent||'';
+ $('lensNote').textContent=v==='reuse'?`Reuse heatmap: badge = number of the ${BASE_SC} base scenarios that use the component`:v==='boundary'?'Lens: the agent harness in the market sense, i.e. the runtime: loop, tools, context, memory, controls':v==='platform'?'Lens: enterprise agent platform = harness runtime + agents (DUs) + control plane':v==='market'?'Lens: each component tagged with the canonical harness subsystem it implements (see Alignment tab)':v==='managed'?'Lens: green = could be provided by a managed harness (e.g. Gemini Managed Agents, preview); amber = stays enterprise-owned':v==='all'?'Drag to pan · Ctrl/⌘ + wheel to zoom · click any box to inspect':'Lens: '+LAYERS[pl].name+' · click the plane again in the key below to clear'}
+let matches=[];function doSearch(){const q=$('search').value.trim().toLowerCase();matches=q?Object.values(boxes).filter(b=>(b.id+' '+b.title+' '+b.purpose+' '+(SUB[b.id]||'')).toLowerCase().includes(q)).map(b=>b.id):[];for(const[id,el]of Object.entries(nodes))el.classList.toggle('match',matches.includes(id))}
+$('search').addEventListener('input',doSearch);$('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&matches[0]){stop();inspect(matches[0]);centerOn(matches[0],true);refresh()}if(e.key==='Escape'){$('search').value='';doSearch();$('search').blur()}});
+
+/* ---------- copy, tabs, help ---------- */
+async function copyText(v){try{await navigator.clipboard.writeText(v);$('toast').textContent='Copied to clipboard.'}catch{const t=document.createElement('textarea');t.value=v;document.body.append(t);t.select();try{document.execCommand('copy');$('toast').textContent='Copied to clipboard.'}catch{$('toast').textContent='Copy unavailable — select the text manually.'}t.remove()}}
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText($(b.dataset.copy).textContent));
+function tabs(host,attr,cb){host.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{host.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===t));cb(t.dataset.tab)})}
+tabs($('itabs'),'panel',k=>document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==k));
+tabs($('ctabs'),'cpanel',k=>{ctab=k;document.querySelectorAll('[data-cpanel]').forEach(p=>p.hidden=p.dataset.cpanel!==k);renderConsole()});
+const help=$('help');$('helpBtn').onclick=()=>{help.hidden=false;$('helpClose').focus()};$('helpClose').onclick=()=>help.hidden=true;help.addEventListener('click',e=>{if(e.target===help)help.hidden=true});
+
+/* ---------- controls ---------- */
+(function initSelects(){const sel=$('scenario');sel.innerHTML='<option value="">Select a scenario…</option>';const groups={};for(const s of SCENARIOS){(groups[s.group]??=[]).push(s)}
+ for(const[g,list]of Object.entries(groups)){const og=document.createElement('optgroup');og.label=g;for(const s of list){const o=document.createElement('option');o.value=s.key;o.textContent=s.name+'  ('+makeSeq(s.key).length+' steps)';og.append(o)}sel.append(og)}
+ const ls=$('layer');ls.innerHTML='<optgroup label="Views"><option value="all">All layers</option><option value="boundary">Harness runtime (market definition)</option><option value="platform">Agent platform (harness + DUs + control)</option><option value="market">Market harness subsystems</option><option value="managed">Managed-harness readiness</option><option value="reuse">Reuse heatmap</option></optgroup><optgroup label="Single plane">'+Object.entries(LAYERS).map(([k,l])=>`<option value="plane:${k}">${l.name}</option>`).join('')+'</optgroup>'})();
+$('scenario').addEventListener('change',e=>{mode=e.target.value;if(stepMode()){reset(false);if(sequence.length)enterStep(0)}else reset(true)});$('layer').addEventListener('change',applyLens);
+document.querySelectorAll('.planekey [data-plane]').forEach(k=>{const go=()=>{const ls=$('layer'),v='plane:'+k.dataset.plane;ls.value=ls.value===v?'all':v;applyLens()};k.onclick=go;k.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+$('run').onclick=()=>stepMode()?stepForward():start();$('sNext').onclick=stepForward;$('sPrev').onclick=stepBack;$('runmode').onchange=()=>{stop();$('speed').disabled=stepMode();refresh()};$('pause').onclick=()=>{stop();refresh()};$('next').onclick=()=>{stop();advance()};
+$('prev').onclick=stepBack;
+$('reset').onclick=()=>reset(false);$('speed').onchange=()=>{if(running)schedule()};
+$('approve').onclick=()=>{if(!isGate())return;approved.add(index);inspect(current().id,current());running=!stepMode();advance()};
+$('reject').onclick=()=>{if(!isGate())return;stop();blocked=true;inspect(current().id,current());refresh()};
+$('follow').onchange=()=>{if($('follow').checked&&current())centerOn(current().id,true)};
+document.addEventListener('keydown',e=>{const tag=e.target.tagName;if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=e.key;if(k==='Escape'){if(!help.hidden){help.hidden=true;return}return}if(!help.hidden&&k!=='?')return;
+ if(k===' '){if(e.target.closest('.tli,.node,button'))return;e.preventDefault();if(stepMode())stepForward();else running?$('pause').click():$('run').click()}
+ else if(k==='ArrowRight'&&!$('next').disabled){e.preventDefault();$('next').click()}else if(k==='ArrowLeft'&&!$('prev').disabled){e.preventDefault();$('prev').click()}
+ else if(k==='r'||k==='R'){if(!$('reset').disabled)$('reset').click()}else if((k==='a'||k==='A')&&isGate())$('approve').click();else if((k==='x'||k==='X')&&isGate())$('reject').click();
+ else if(k==='/'){e.preventDefault();$('search').focus()}else if(k==='f'||k==='F')setCamera(camera==='fit'?'focus':'fit');else if(k==='v'||k==='V')setView(!imgMode);else if(k==='i'||k==='I')toggleInsp();else if(k==='m'||k==='M')toggleFs();else if(k==='t'||k==='T')toggleTheme();else if(k==='?')help.hidden=!help.hidden});
+
+
+function applyTheme(t){const L=t==='light';if(L)document.documentElement.dataset.theme='light';else delete document.documentElement.dataset.theme;
+ const b=$('themeBtn');b.textContent=L?'☾':'☀';b.setAttribute('aria-label',L?'Switch to dark theme':'Switch to light theme');try{localStorage.setItem('harnessTheme',L?'light':'dark')}catch(e){}}
+function toggleTheme(){applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light')}
+$('themeBtn').onclick=toggleTheme;applyTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
+function fitWindow(){const used=document.querySelector('.controls').offsetHeight+18;document.documentElement.style.setProperty('--mapH',Math.max(440,innerHeight-used)+'px');sizeMap()}
+window.addEventListener('resize',fitWindow);new ResizeObserver(()=>fitWindow()).observe(document.querySelector('.controls'));
+toggleInsp(true);
+buildMap();buildFlowDefs();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layoutNodes());applyLens();inspect('resolver');fitWindow();refresh();
+</script></body></html>

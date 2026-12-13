@@ -1,0 +1,69 @@
+# Test fixture: process-owned case with a human first step, a handled task failure path,
+# a BPMN call activity, an agent delegating to a sub-agent, a topic override and no start inputs.
+schema_version: '3.1'
+project: {id: VAR, name: Variant Process Services, owner: Test team, description: Shape coverage fixture for the simulator.}
+release: {id: VAR-R1, version: 1.0.0, state: SIMULATION_ONLY}
+agents:
+- {id: intake_agent, name: Intake Agent, du: DU-11, role: Collect and verify, pattern: deterministic}
+- {id: writer, name: Writer Agent, du: DU-12, role: Draft letters, pattern: hybrid}
+tools:
+- {id: lookup, name: Look up customer, system: Customer Registry, effect: READ, example: {verified: true}, version: 1.0.0}
+- {id: store, name: Store draft, system: Document Store, effect: DRAFT, example: {stored: true}, version: 1.0.0}
+capabilities:
+- {id: case, name: Process-owned case, workflow: main, inputs: []}
+- {id: direct, name: Direct drafting, workflow: write, inputs: [{id: ref, label: Reference, type: string, example: R-1, required: true}]}
+workflows:
+- id: main
+  name: Business process with handled failures
+  agent: workflow_engine
+  entry: precheck
+  steps:
+  - {id: precheck, label: Supervisor pre-check, type: human, next: task_a, on_reject: rejected}
+  - id: task_a
+    label: Verify customer
+    type: call
+    workflow: verify
+    topic: var.verify-customer
+    inputs: []
+    outputs: [customer]
+    'on': {SUCCEEDED: archive, DENIED: manual, FAILED: manual, NEEDS_HUMAN: manual}
+  - id: archive
+    label: Archive case
+    type: call
+    workflow: archive_sub
+    'on': {SUCCEEDED: done}
+  - {id: manual, label: Manual handling, type: human, next: handled, on_reject: rejected}
+  - {id: done, label: Succeeded, type: end, status: SUCCEEDED}
+  - {id: handled, label: Handled manually, type: end, status: NEEDS_HUMAN}
+  - {id: rejected, label: Rejected, type: end, status: REROUTE}
+- id: verify
+  name: Verify and draft
+  agent: intake_agent
+  entry: lookup
+  steps:
+  - {id: lookup, label: Look up customer, type: tool, tool: lookup, save: customer, next: check}
+  - {id: check, label: Customer verified?, type: rule, field: facts.customer.verified, equals: true, on_true: draft, on_false: needs}
+  - id: draft
+    label: Delegate drafting to writer agent
+    type: call
+    workflow: write
+    'on': {SUCCEEDED: ok, FAILED: failed, DENIED: failed}
+  - {id: ok, label: Succeeded, type: end, status: SUCCEEDED}
+  - {id: needs, label: Needs human, type: end, status: NEEDS_HUMAN}
+  - {id: failed, label: Failed, type: end, status: FAILED}
+- id: write
+  name: Draft letter
+  agent: writer
+  entry: gen
+  steps:
+  - {id: gen, label: Generate letter, type: model, save: letter, example: {text: synthetic}, next: save}
+  - {id: save, label: Store draft, type: tool, tool: store, save: stored, next: end}
+  - {id: end, label: Succeeded, type: end, status: SUCCEEDED}
+- id: archive_sub
+  name: Archive sub-process
+  agent: workflow_engine
+  entry: arch
+  steps:
+  - {id: arch, label: Archive documents, type: system, next: end}
+  - {id: end, label: Succeeded, type: end, status: SUCCEEDED}
+harness_contract: '1.0'

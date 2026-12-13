@@ -1,0 +1,44 @@
+{
+  "title": "Estate Document Services invocation contracts (proposed)",
+  "capabilities": {
+    "claim": {
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "estate_ref"
+        ],
+        "properties": {
+          "estate_ref": {
+            "type": "string",
+            "minLength": 1,
+            "examples": [
+              "SYN-ESTATE-01"
+            ]
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "status",
+          "trace_id"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "SUCCEEDED",
+              "NEEDS_HUMAN",
+              "DENIED",
+              "REROUTE",
+              "FAILED"
+            ]
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

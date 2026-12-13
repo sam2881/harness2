@@ -1,0 +1,2729 @@
+{
+ "schema": "harness-architecture/1.1",
+ "name": "Enterprise Agent Harness",
+ "version": "5.2.0",
+ "description": "Project-neutral reference architecture for governed agentic workloads. Projects plug in through extension points; they never change the harness.",
+ "roles": {
+  "intake": "Request validation",
+  "intent": "Capability resolution",
+  "resolver": "Workload resolution",
+  "runlock": "Release pinning",
+  "pattern": "Pattern selection",
+  "composition": "Agent composition",
+  "controller": "Execution control",
+  "outcome": "Typed outcome",
+  "state": "Durable state & replay",
+  "taskresolver": "Task delegation",
+  "policy": "Policy decision",
+  "armor": "Content screening",
+  "validation": "Output validation",
+  "hitl": "Human approval",
+  "model": "Model access",
+  "workflowengine": "Business process ownership",
+  "tool": "Tool invocation",
+  "duslot": "Project workload hosting",
+  "extslot": "System of record access",
+  "bridge": "Workflow task contract translation",
+  "candidate": "Candidate Artifacts",
+  "certification": "Certification & Approval",
+  "registry": "Approved Artifact Registry",
+  "kill": "Guardrails, Kill Switch & Revocation List",
+  "sandbox": "Sandbox Controller",
+  "audit": "Audit & Lineage Store (WORM)",
+  "channel": "Business channel or caller that starts a case",
+  "tasktopic": "External task topic between the process engine and the resolver",
+  "gateway": "API gateway in front of harness ingress"
+ },
+ "layers": [
+  {
+   "id": "business",
+   "name": "Business & channel plane",
+   "tag": "BUSINESS · process ownership",
+   "row": 1,
+   "color": "slate",
+   "description": "Where business work starts and ends. The process engine owns the case; the harness owns only the delegated task."
+  },
+  {
+   "id": "integration",
+   "name": "Event & integration plane",
+   "tag": "EVENTS · async task hand-off via topics",
+   "row": 1,
+   "color": "amber",
+   "description": "Asynchronous, at-least-once task hand-off between the process engine and the harness."
+  },
+  {
+   "id": "edge",
+   "name": "Ingress & platform plane",
+   "tag": "INGRESS · gateway · identity · hosting",
+   "row": 2,
+   "color": "teal",
+   "description": "Gateway, workload identity, credentials, policy ceilings and hosting. No business routing decisions here."
+  },
+  {
+   "id": "core",
+   "name": "Harness execution pipeline",
+   "tag": "HARNESS RUNTIME · 9-stage request pipeline",
+   "row": 3,
+   "color": "blue",
+   "description": "The reusable request pipeline every project goes through, in order."
+  },
+  {
+   "id": "shared",
+   "name": "Shared runtime services",
+   "tag": "HARNESS RUNTIME · reused by every DU",
+   "row": 4,
+   "color": "indigo",
+   "description": "Common services workloads use selectively. Shared code does not imply shared sensitive state."
+  },
+  {
+   "id": "execution",
+   "name": "Inline enforcement",
+   "tag": "HARNESS RUNTIME · policy · tools · sandbox · evidence",
+   "row": 4,
+   "color": "red",
+   "description": "Every model, tool and code action is authorized, screened and validated here."
+  },
+  {
+   "id": "workloads",
+   "name": "Project workload plane · Consumer team",
+   "tag": "AGENTS · deployment units plug in here",
+   "row": 5,
+   "color": "green",
+   "description": "Extension point: project agents run as independently deployable, versioned workloads."
+  },
+  {
+   "id": "control",
+   "name": "Platform control plane",
+   "tag": "LIFECYCLE · certify before use",
+   "row": 5,
+   "color": "violet",
+   "description": "Generated artifacts are staged, certified and published before any runtime can use them."
+  },
+  {
+   "id": "governance",
+   "name": "Registries, policy & persistence",
+   "tag": "GOVERNANCE · discovery · state · evidence",
+   "row": 6,
+   "color": "violet",
+   "description": "Policy hierarchy, registries, durable stores and evidence."
+  },
+  {
+   "id": "systems",
+   "name": "Enterprise systems plane",
+   "tag": "OUTSIDE THE HARNESS · reached only via the Tool Gateway",
+   "row": 7,
+   "color": "slate",
+   "description": "Extension point: project systems of record are reached only through the trusted tool gateway."
+  }
+ ],
+ "components": [
+  {
+   "id": "channels",
+   "name": "Business Channels",
+   "layer": "business",
+   "kind": "external",
+   "technology": "",
+   "description": "Entry points for business requests and task events.",
+   "responsibilities": "Accept authenticated requests from supported channels.",
+   "controls": "Channel identity and request authorization.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "source": "business UI",
+     "request_type": "task"
+    },
+    "output": {
+     "request_envelope": "normalized at intake"
+    }
+   },
+   "provides": [
+    "channel"
+   ],
+   "tagline": "Portals · advisor UI",
+   "category": "",
+   "checks": [],
+   "deployment": "Business applications",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Business applications",
+    "zone": "enterprise",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "a2a",
+   "name": "External Agents (A2A)",
+   "layer": "business",
+   "kind": "external",
+   "technology": "",
+   "description": "Optional entry for approved agent-to-agent requests.",
+   "responsibilities": "Authenticate partner, validate agent contract, dispatch request. v1.6: mutual TLS, signed agent cards from the registry, signed messages with nonce and timestamp, delegated scope narrower than the caller.",
+   "controls": "Partner allowlist; scoped delegation.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "agent_id": "partner-agent",
+     "capability": "document_review"
+    },
+    "output": {
+     "task_ref": "A2A-001"
+    }
+   },
+   "provides": [],
+   "tagline": "Partner / internal agents",
+   "category": "MULTI-AGENT (A2A)",
+   "checks": [],
+   "deployment": "Partner network",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Partner network",
+    "zone": "enterprise",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "workflowengine",
+   "name": "Business Process Engine (BPM)",
+   "layer": "business",
+   "kind": "external",
+   "technology": "",
+   "description": "Owns the business case, process transitions and human business tasks. The harness never owns the parent case.",
+   "responsibilities": "Submit task, wait for result, validate callback and advance its own process.",
+   "controls": "Single authoritative parent process; deduplicate callbacks.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "case_id": "CASE-001",
+     "task_id": "T-01"
+    },
+    "output": {
+     "case_status": "TASK_COMPLETED"
+    }
+   },
+   "provides": [
+    "workflowengine"
+   ],
+   "tagline": "Case creation, task orchestration, human business steps",
+   "category": "",
+   "checks": [],
+   "deployment": "BPM platform",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "BPM platform",
+    "zone": "enterprise",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "requestedge",
+   "name": "Task Topic",
+   "layer": "integration",
+   "kind": "interface",
+   "technology": "",
+   "description": "Named topic on which Workflow Engine publishes external tasks. It decouples the business process from agent availability: the agent pulls work, Workflow Engine never calls the agent directly.",
+   "responsibilities": "Workflow Engine creates an external task bound to a topic; subscribed workers fetch-and-lock it. Delivery is at-least-once, so every consumer must be idempotent.",
+   "controls": "Topic-level authorization: only registered workers may fetch; business key and task variables are minimized.",
+   "artifact": "topic-registry.yaml",
+   "interface": {
+    "input": {
+     "topic": "domain.px-nnn.assemble-documents",
+     "external_task_id": "ET-7781",
+     "business_key": "CASE-001"
+    },
+    "output": {
+     "state": "AVAILABLE",
+     "subscribers": [
+      "ext-task-dispatcher"
+     ]
+    }
+   },
+   "provides": [
+    "tasktopic"
+   ],
+   "tagline": "Named topic · at-least-once delivery",
+   "category": "",
+   "checks": [],
+   "deployment": "BPM platform",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "BPM platform",
+    "zone": "enterprise",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "taskresolver",
+   "name": "External Task Resolver",
+   "layer": "integration",
+   "kind": "service",
+   "technology": "",
+   "description": "Subscribes to Workflow Engine task topics, fetches and locks tasks, maps each topic to a harness task contract, and completes the task with the result.",
+   "responsibilities": "Long-poll fetch-and-lock → map topic to process / capability → call the harness through Apigee with idempotency key = external task ID → extend the lock while the agent runs → complete the task, or report failure / BPMN error.",
+   "controls": "Own workload identity; may fetch only subscribed topics; never decides business transitions; completion is idempotent.",
+   "artifact": "resolver-config.yaml (topic → capability map)",
+   "interface": {
+    "input": {
+     "worker_id": "ext-resolver-01",
+     "topics": [
+      "domain.px-nnn.*"
+     ],
+     "lock_duration_ms": 600000
+    },
+    "output": {
+     "external_task_id": "ET-7781",
+     "locked": true
+    }
+   },
+   "provides": [
+    "taskresolver"
+   ],
+   "tagline": "Fetch & lock · map topic · complete",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · task-resolver",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · task-resolver",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "callbackedge",
+   "name": "Workflow Bridge · typed outcome",
+   "layer": "integration",
+   "kind": "interface",
+   "technology": "",
+   "description": "Translate canonical result to the external task contract. Task Resolver owns lease and completion; no direct business transition by the harness.",
+   "responsibilities": "Map outcome and correlation to delegated task; return to Task Resolver.",
+   "controls": "No customer data in callback unless explicitly permitted.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "external_task_id": "ET-7781",
+     "status": "COMPLETED"
+    },
+    "output": {
+     "acknowledged": true
+    }
+   },
+   "provides": [
+    "bridge"
+   ],
+   "tagline": "Completion → BPM external-task API",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · task-resolver",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · task-resolver",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "apigee",
+   "name": "API Gateway (Apigee)",
+   "layer": "edge",
+   "kind": "gateway",
+   "technology": "Apigee",
+   "description": "Common gateway only; does not select the business agent or process.",
+   "responsibilities": "Authenticate, enforce quotas and forward to the common harness entry endpoint.",
+   "controls": "Gateway authorization, rate limit, redacted logs.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "authorization": "Bearer [redacted]",
+     "path": "/harness/v1/tasks"
+    },
+    "output": {
+     "authenticated_request": true,
+     "correlation_id": "TRACE-DEMO"
+    }
+   },
+   "provides": [
+    "gateway"
+   ],
+   "tagline": "AuthN · AuthZ · quotas — gateway only, no agent routing",
+   "category": "",
+   "checks": [],
+   "deployment": "Apigee X",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Apigee X",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "iam",
+   "name": "IAM / Workload & On-behalf-of Identity",
+   "layer": "edge",
+   "kind": "security",
+   "technology": "",
+   "description": "Separate workload identities (factory, runtime, release) plus the end user's on-behalf-of identity and entitlements.",
+   "responsibilities": "Effective permission = user entitlement ∩ persona tool slice ∩ DU policy.",
+   "controls": "Segregation of duties; no embedded credentials.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "principal": "du02-runtime",
+     "resource": "domain-documents"
+    },
+    "output": {
+     "allowed_scope": [
+      "documents.read",
+      "letter.draft"
+     ],
+     "on_behalf_of": "user:case-worker-17",
+     "entitlements": {
+      "booking_centre": [
+       "IN"
+      ]
+     }
+    }
+   },
+   "provides": [],
+   "tagline": "Identity · SoD · workload identity",
+   "category": "IDENTITY",
+   "checks": [],
+   "deployment": "Cloud IAM",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud IAM",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "credbroker",
+   "name": "Credential Broker",
+   "layer": "edge",
+   "kind": "security",
+   "technology": "",
+   "description": "Mints short-lived, call-scoped tokens on behalf of the user; the agent, prompt and sandbox never hold credentials.",
+   "responsibilities": "Token exchange at the Tool Gateway; long-lived secrets stay in Secret Manager and rotate.",
+   "controls": "Agent credentials treated like privileged access: least privilege, short TTL, full audit.",
+   "artifact": "token audit records",
+   "interface": {
+    "input": {
+     "tool": "customer.lookup@1"
+    },
+    "output": {
+     "token_ttl_s": 300,
+     "visible_to_agent": false
+    }
+   },
+   "provides": [],
+   "tagline": "Short-lived scoped tokens",
+   "category": "IDENTITY",
+   "checks": [],
+   "deployment": "Cloud Run · credential-broker",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · credential-broker",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "entroot",
+   "name": "Enterprise Policy Root (L1)",
+   "layer": "edge",
+   "kind": "security",
+   "technology": "",
+   "description": "Ceilings for everything below: policy engine rules, model allowlist, Model Armor org floor, signed registry trust, revocation list.",
+   "responsibilities": "Authored by risk, security and architecture. Children may only tighten.",
+   "controls": "Fails closed. Changes go through change control and are versioned.",
+   "artifact": "enterprise-policy.yaml · org floor setting",
+   "interface": {
+    "input": {
+     "scope": "enterprise",
+     "version": "ent-2026.12"
+    },
+    "output": {
+     "max_cost_usd": 1,
+     "side_effects": "draft_only",
+     "model_armor_floor": "org-floor@3",
+     "require_approval": false
+    }
+   },
+   "provides": [],
+   "tagline": "Ceilings · model allowlist · org floor",
+   "category": "POLICY ROOT",
+   "checks": [],
+   "deployment": "Policy service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Policy service",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "tenant",
+   "name": "Tenant / Domain Config (L2)",
+   "layer": "edge",
+   "kind": "security",
+   "technology": "",
+   "description": "Business-line boundary: secrets, MCP connectors, cross-domain rules, data classes and residency, cost pool, Model Armor folder/project floor and templates.",
+   "responsibilities": "Tightens L1 for one domain; secrets come from Secret Manager, never from prompts.",
+   "controls": "Never relaxes an enterprise ceiling.",
+   "artifact": "tenant.yaml",
+   "interface": {
+    "input": {
+     "tenant": "tenant-domain"
+    },
+    "output": {
+     "residency": "approved-region",
+     "cross_domain": "deny_by_default",
+     "cost_pool": "PB-MORT",
+     "model_armor_templates": [
+      "ma-tpl-tenant-domain@v3"
+     ]
+    }
+   },
+   "provides": [],
+   "tagline": "Secrets · MCP · residency · cost pool",
+   "category": "TENANT",
+   "checks": [],
+   "deployment": "Policy service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Policy service",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "cloudrun",
+   "name": "Runtime Hosting (Cloud Run)",
+   "layer": "edge",
+   "kind": "platform",
+   "technology": "Cloud Run",
+   "description": "Approved hosting for the harness entry service and independently deployable workloads, in isolated landing zones.",
+   "responsibilities": "Deploy independently versioned services from a common harness codebase.",
+   "controls": "Bank-approved runtime, private ingress and service identity.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "image_digest": "sha256:demo",
+     "du": "DU-02"
+    },
+    "output": {
+     "service_revision": "domain-runtime-r1"
+    }
+   },
+   "provides": [],
+   "tagline": "Harness and DU services",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "intake",
+   "name": "Request Intake / Validate",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Normalize and validate incoming requests.",
+   "responsibilities": "Validate schema, identity, entitlement and idempotency key.",
+   "controls": "Reject malformed, unauthorized or duplicate requests.",
+   "artifact": "TaskSpec.json",
+   "interface": {
+    "input": {
+     "source": "Workflow Engine",
+     "case_id": "CASE-001",
+     "task_id": "T-07",
+     "customer_number": "000123"
+    },
+    "output": {
+     "request_id": "REQ-002",
+     "correlation_id": "TRACE-DEMO",
+     "validated": true
+    }
+   },
+   "provides": [
+    "intake"
+   ],
+   "tagline": "Normalize, enrich, security checks",
+   "category": "INTERFACE",
+   "checks": [
+    "Schema & type validation",
+    "Idempotency key",
+    "Caller entitlement"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 1,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "intent",
+   "name": "Intent & Capability / Process Discovery",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Resolve the requested capability or process, without needless LLM calls.",
+   "responsibilities": "Known authorized process uses exact lookup. Unknown intent uses approved retrieval and optional LLM classification; ambiguous results require clarification.",
+   "controls": "Do not invent process IDs; enforce domain authorization.",
+   "artifact": "RouteDecision.json",
+   "interface": {
+    "input": {
+     "intent": "Need duplicate contract copy",
+     "process_id": "PX-NNN"
+    },
+    "output": {
+     "capability": "duplicate_contract_copy",
+     "process_id": "PX-NNN",
+     "match": "exact"
+    }
+   },
+   "provides": [
+    "intent"
+   ],
+   "tagline": "Exact lookup → retrieval → bounded LLM",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 2,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "resolver",
+   "name": "Deployment Unit Resolver",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Bind the approved deployment and agent version to the resolved capability.",
+   "responsibilities": "Lookup deployment registry, verify state, select pinned revision and dispatch.",
+   "controls": "Only published, authorized deployments; no arbitrary endpoints.",
+   "artifact": "ExecutionLock.json",
+   "interface": {
+    "input": {
+     "capability": "duplicate_contract_copy",
+     "process_id": "PX-NNN"
+    },
+    "output": {
+     "deployment_unit": "DU-02",
+     "agent_version": "1.0.0",
+     "release": "R1",
+     "runtime": "ADK"
+    }
+   },
+   "provides": [
+    "resolver"
+   ],
+   "tagline": "Select approved DU & pinned agent version",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 3,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "runlock",
+   "name": "Run Lock · approved release",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Immutable, compiled configuration for one run: effective policy, catalog digest, tool registry snapshot, hook chain, Model Armor template.",
+   "responsibilities": "Compile before privileged context; pin manifest digest, persona, pattern, skills, tools, policy, model, region and budgets. Resume reuses pin, but live revocation wins.",
+   "controls": "Immutable config, not a mutable execution lease. Reauthorize every call and resume.",
+   "artifact": "run-lock.yaml",
+   "interface": {
+    "input": {
+     "deployment_unit": "DU-02",
+     "release": "R1",
+     "catalog_digest": "registry/skills@sha256:4b9e…"
+    },
+    "output": {
+     "lock_id": "LOCK-002",
+     "effective_policy": {
+      "side_effects": "draft_only",
+      "approval": "four_eyes"
+     },
+     "model_armor_template": "ma-tpl-tenant-domain@v3"
+    }
+   },
+   "provides": [
+    "runlock"
+   ],
+   "tagline": "Compiled once · reused on resume",
+   "category": "CONFIG",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 4,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "pattern",
+   "name": "Pattern Engine & Capability Scope",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Resolve the approved orchestration pattern: deterministic workflow, bounded agent loop, generator–critic, planner–executor or hybrid.",
+   "responsibilities": "Mandatory workflow DAG fixes business gates; capability graph scopes optional agentic discovery. Pattern is selected from approved manifest before persona composition.",
+   "controls": "The agent cannot call anything outside the scope; mandatory checks and hand-offs cannot be skipped; loop budgets apply.",
+   "artifact": "workflow.yaml / compiled-graph.json",
+   "interface": {
+    "input": {
+     "pattern": "bounded_agent_loop",
+     "process": "PX-NNN@1.0.0"
+    },
+    "output": {
+     "pattern": "hybrid",
+     "mandatory_graph": "PX-NNN@2",
+     "bounded_subgraph": "document_discovery",
+     "required_checks": [
+      "eligibility",
+      "selection",
+      "final_validation"
+     ]
+    }
+   },
+   "provides": [
+    "pattern"
+   ],
+   "tagline": "Chosen first · persona slots · capability scope narrows the search",
+   "category": "ORCHESTRATION",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 5,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "composition",
+   "name": "Agent Composition",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Fill the pattern's persona slots, load skills progressively and build authorized context.",
+   "responsibilities": "Agent Factory loads definition, persona if configured, progressive skills and context.",
+   "controls": "Resolve only pinned artifacts; minimum necessary customer data.",
+   "artifact": "agent.yaml / SKILL.md / ContextPacket.json",
+   "interface": {
+    "input": {
+     "du": "DU-02",
+     "process": "PX-NNN",
+     "release": "R1"
+    },
+    "output": {
+     "persona": "domain-ops (optional)",
+     "skills": [
+      "customer_lookup",
+      "contract_retrieval",
+      "letter_draft"
+     ],
+     "context_ref": "CTX-002"
+    }
+   },
+   "provides": [
+    "composition"
+   ],
+   "tagline": "Fills the pattern's persona slots · progressive skills · context",
+   "category": "CONTEXT · SKILLS",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 6,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "controller",
+   "name": "Execution Controller (ADK Runner)",
+   "layer": "core",
+   "kind": "service",
+   "technology": "Google ADK Runner",
+   "description": "ADK Runner executes approved agent patterns and deterministic business nodes, not a second general-purpose orchestration engine.",
+   "responsibilities": "Dispatch typed workflow steps; enforce budgets and cancellation in gateway. Optional bounded reasoning only for permitted subgraphs. Checkpoint and fence transitions.",
+   "controls": "Time, retry, token and action budgets; external process ownership stays with Workflow Engine.",
+   "artifact": "execution-state.json",
+   "interface": {
+    "input": {
+     "execution_lock": "LOCK-002",
+     "scope_id": "PX-NNN-S1"
+    },
+    "output": {
+     "execution_id": "EX-002",
+     "state": "RUNNING",
+     "turn": 1
+    }
+   },
+   "provides": [
+    "controller"
+   ],
+   "tagline": "Typed steps · ADK Runner · bounded loops",
+   "category": "AGENT LOOP",
+   "checks": [
+    "Typed steps, bounded loops",
+    "Budgets: time · tokens · actions",
+    "Checkpoint & fence transitions"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 7,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "validation",
+   "name": "Output Validation & Evidence Generation",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Verify result against schema, business rules and policies; produce auditable evidence.",
+   "responsibilities": "Validate output, record tool calls, artifact/model versions and policy decisions.",
+   "controls": "No unverified completion claims; evidence store retention and integrity controls.",
+   "artifact": "DecisionEvidencePackage.json",
+   "interface": {
+    "input": {
+     "result": "candidate or domain draft",
+     "trace_id": "TRACE-DEMO"
+    },
+    "output": {
+     "valid": true,
+     "evidence_ref": "EV-DEMO",
+     "checks": [
+      "schema",
+      "policy",
+      "business_rules"
+     ]
+    }
+   },
+   "provides": [
+    "validation"
+   ],
+   "tagline": "Result verification, policy checks, immutable evidence package",
+   "category": "VERIFICATION",
+   "checks": [
+    "Schema & business rules",
+    "Policy re-check on result",
+    "Evidence package hashed"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 8,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "outcome",
+   "name": "Validated Outcome",
+   "layer": "core",
+   "kind": "service",
+   "technology": "",
+   "description": "Produce a typed result only after validation.",
+   "responsibilities": "Validate output and deliver approved result to caller.",
+   "controls": "Draft only; no automatic letter dispatch.",
+   "artifact": "TaskResult.json",
+   "interface": {
+    "input": {
+     "execution_id": "EX-002",
+     "draft_ref": "draft://PX-NNN/001",
+     "evidence_ref": "EV-002"
+    },
+    "output": {
+     "status": "SUCCEEDED",
+     "result": "draft_ready"
+    }
+   },
+   "provides": [
+    "outcome"
+   ],
+   "tagline": "Typed business result + evidence",
+   "category": "INTERFACE",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": 9,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "context",
+   "name": "Context Window Manager",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Build bounded, relevant model context with pinning and trimming.",
+   "responsibilities": "After identity, scoped policy and immutable Run Lock, retrieve minimum authorized context; pin rules and evidence, offload large outputs; use token budgets.",
+   "controls": "Data minimization, tenant isolation, residency; all external content untrusted.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "source_refs": [
+      "policy",
+      "handbook"
+     ],
+     "token_budget": 8000
+    },
+    "output": {
+     "context_ref": "CTX-001",
+     "pinned": [
+      "policy"
+     ],
+     "estimated_tokens": 2400
+    }
+   },
+   "provides": [],
+   "tagline": "Authorized after Run Lock",
+   "category": "CONTEXT",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "model",
+   "name": "Model Gateway",
+   "layer": "shared",
+   "kind": "gateway",
+   "technology": "Approved model profiles",
+   "description": "Select approved model profile and enforce inference constraints.",
+   "responsibilities": "Pin model/profile, enforce budgets, approved fallback and logging policy. RC-09: structured output validated against a schema, one bounded repair, then fallback to an approved secondary model.",
+   "controls": "No unapproved model or region; redact sensitive traces.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "profile": "approved-gemini-profile",
+     "context_ref": "CTX-001"
+    },
+    "output": {
+     "model_profile": "gemini-approved@1",
+     "response_ref": "MODEL-001"
+    }
+   },
+   "provides": [
+    "model"
+   ],
+   "tagline": "Approved LLMs, budgets, fallback",
+   "category": "LLM INTEGRATION",
+   "checks": [],
+   "deployment": "Vertex AI endpoints",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Vertex AI endpoints",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "memory",
+   "name": "Session & Governed Memory",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Optional governed long-term memory, distinct from ADK session and business state.",
+   "responsibilities": "RC-04: short-term session state plus long-term memory with a write policy (no client identifiers or opinions), scope per customer and domain, retention, and entitlement-filtered retrieval.",
+   "controls": "No unapproved cross-customer or cross-tenant recall; consent/purpose, expiry and provenance.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "session": "S-002",
+     "domain": "domain"
+    },
+    "output": {
+     "session_context": "authorized previous task context"
+    }
+   },
+   "provides": [],
+   "tagline": "Session, profile, long-term",
+   "category": "MEMORY",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "state",
+   "name": "Durable Execution Ledger",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Separate execution lease, checkpoints, effect idempotency and transactional outbox from ADK session events.",
+   "responsibilities": "PostgreSQL transaction with fencing epoch, unique tenant/task and effect keys. Reconcile unknown effects; use downstream idempotency or manual resolution.",
+   "controls": "No exactly-once claim across systems; stable keys, bounded retry and stale-worker rejection.",
+   "artifact": "execution_ledger / effect_ledger / outbox",
+   "interface": {
+    "input": {
+     "execution_id": "EX-002",
+     "node": "retrieve",
+     "event": "completed"
+    },
+    "output": {
+     "checkpoint": "CP-002",
+     "resume_node": "select"
+    }
+   },
+   "provides": [
+    "state"
+   ],
+   "tagline": "Lease · effect ledger · outbox",
+   "category": "SESSION",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "hitl",
+   "name": "HITL & External Task Connector",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Coordinate approvals, waits and Workflow Engine task callbacks.",
+   "responsibilities": "Persist wait state; authenticate external completion; resume matching task.",
+   "controls": "Approval not inferred from LLM; signed callbacks and deduplication.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "execution_id": "EX-002",
+     "event": "task_complete",
+     "task_id": "T-07"
+    },
+    "output": {
+     "callback_status": "ACK",
+     "case_owner": "Workflow Engine"
+    }
+   },
+   "provides": [
+    "hitl"
+   ],
+   "tagline": "Approvals, BPM callbacks",
+   "category": "HUMAN-IN-LOOP",
+   "checks": [
+    "Four-eyes where required",
+    "Timeout & escalation",
+    "Decision is evidence"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "artifacts",
+   "name": "Workspace & Artifact Service",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Run workspace for scratch files and offloaded tool output; artifacts referenced by URI + hash, never pasted into prompts.",
+   "responsibilities": "ADK ArtifactService. Large tool output is stored here and paged by range; scratch files expire with the run.",
+   "controls": "TTL per run; evidence retained, scratch deleted; same access policy as the case.",
+   "artifact": "artifact:// URIs",
+   "interface": {
+    "input": {
+     "execution_id": "EX-250"
+    },
+    "output": {
+     "workspace": "ws://EX-250",
+     "ttl": "P1D"
+    }
+   },
+   "provides": [],
+   "tagline": "Scratch · offloaded output · TTL",
+   "category": "WORKSPACE",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "events",
+   "name": "Session Log & Event Stream",
+   "layer": "shared",
+   "kind": "store",
+   "technology": "",
+   "description": "Persistent ADK session events and redacted live stream; not an external effect ledger or immutable audit store.",
+   "responsibilities": "Use persistent SessionService and EventActions state deltas. Restore authorized session and execution pointer; reconcile pending effects through the execution ledger.",
+   "controls": "Scoped sessions, redacted stream, retention and separate protected audit projection.",
+   "artifact": "event schema v1",
+   "interface": {
+    "input": {
+     "execution_id": "EX-250"
+    },
+    "output": {
+     "stream": "sse://EX-250"
+    }
+   },
+   "provides": [],
+   "tagline": "Typed events · stream · rewind",
+   "category": "SESSION",
+   "checks": [],
+   "deployment": "Cloud SQL (PostgreSQL)",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud SQL (PostgreSQL)",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "ontology",
+   "name": "Ontology & Semantic API",
+   "layer": "shared",
+   "kind": "service",
+   "technology": "",
+   "description": "Federated business meaning over structured and unstructured sources, with policy per entity and attribute.",
+   "responsibilities": "Resolve business terms to source fields across domains; apply entity and attribute policy before returning values. Reached through MCP like any other tool.",
+   "controls": "Deny by default across domains; attribute-level masking; no raw source credentials exposed to agents.",
+   "artifact": "ontology.yaml · semantic.yaml",
+   "interface": {
+    "input": {
+     "query": "Customer{contract_ref, booking_centre, net_worth}",
+     "on_behalf_of": "user:case-worker-17"
+    },
+    "output": {
+     "entity": "Customer",
+     "returned": [
+      "contract_ref",
+      "booking_centre"
+     ],
+     "withheld": [
+      "net_worth"
+     ],
+     "policy": "attribute-level"
+    }
+   },
+   "provides": [],
+   "tagline": "Federated meaning · attribute policy",
+   "category": "KNOWLEDGE",
+   "checks": [],
+   "deployment": "Semantic API service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Semantic API service",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "policy",
+   "name": "Policy Enforcement & Access Control",
+   "layer": "execution",
+   "kind": "security",
+   "technology": "",
+   "description": "Authorize model, tool, data and execution actions independent of LLM reasoning.",
+   "responsibilities": "Apply tool allowlists, PII rules, residency, kill switches and execution budgets. Checks the on-behalf-of user entitlement, the persona tool slice and the revocation list on every action.",
+   "controls": "Fail closed; deny or request human approval for disallowed actions.",
+   "artifact": "PolicyDecision.json",
+   "interface": {
+    "input": {
+     "principal": "du02-runtime",
+     "action": "documents.read",
+     "data_class": "restricted"
+    },
+    "output": {
+     "decision": "ALLOW",
+     "scope": "READ",
+     "policy_version": "bank-policy@1"
+    }
+   },
+   "provides": [
+    "policy"
+   ],
+   "tagline": "Decides every model, tool and code action",
+   "category": "SAFETY · PERMISSIONS",
+   "checks": [
+    "User entitlement ∩ persona slice",
+    "Data-class & model routing",
+    "Revocation list · kill switch",
+    "Execution limits"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "hooks",
+   "name": "Hook Chain",
+   "layer": "execution",
+   "kind": "service",
+   "technology": "",
+   "description": "before_run · before_agent · before_model · before_tool · after_tool · after_model · after_agent · after_run.",
+   "responsibilities": "Enterprise and tenant checks register as ADK Runner plugins and run first for every agent; DU and persona checks are agent callbacks.",
+   "controls": "A child cannot remove an inherited hook (ordered append).",
+   "artifact": "hooks in run-lock.yaml",
+   "interface": {
+    "input": {
+     "lock_id": "LOCK-002"
+    },
+    "output": {
+     "plugins": [
+      "ent.residency",
+      "ent.revocation",
+      "ma.prompt",
+      "ma.tool_output",
+      "ma.response",
+      "audit"
+     ],
+     "callbacks": [
+      "du.idempotency",
+      "persona.tool_slice",
+      "user.entitlement",
+      "du.output_contract"
+     ]
+    }
+   },
+   "provides": [],
+   "tagline": "before_run … after_run · plugins + callbacks",
+   "category": "HOOKS",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "armor",
+   "name": "Model Armor Screening",
+   "layer": "execution",
+   "kind": "security",
+   "technology": "Model Armor",
+   "description": "Screen prompts, retrieved documents, tool and MCP output, and model responses for prompt injection, jailbreak, sensitive data and malicious URLs.",
+   "responsibilities": "Called from the hook chain: before_model (sanitizeUserPrompt), after_tool (tool / MCP / document output), after_model (sanitizeModelResponse), after_agent (final output). Template bound per DU in the run lock; org floor settings set the minimum.",
+   "controls": "INSPECT_AND_BLOCK in production. Fail closed if unreachable. Compile step rejects a template looser than the enterprise floor; Sensitive Data Protection comes from the template, not the floor.",
+   "artifact": "ModelArmorTemplate · FloorSetting · ScreeningFinding.json",
+   "interface": {
+    "input": {
+     "hook": "before_model",
+     "template": "ma-tpl-tenant-domain@v3",
+     "text_ref": "PROMPT-001"
+    },
+    "output": {
+     "match": "NO_MATCH",
+     "filters": [
+      "prompt_injection",
+      "jailbreak",
+      "sdp",
+      "malicious_uri",
+      "rai"
+     ],
+     "action": "ALLOW"
+    }
+   },
+   "provides": [
+    "armor"
+   ],
+   "tagline": "Prompt · document · tool · response screening",
+   "category": "GUARDRAILS",
+   "checks": [],
+   "deployment": "Model Armor",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Model Armor",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "tool",
+   "name": "Trusted Tool Gateway (MCP / API / A2A)",
+   "layer": "execution",
+   "kind": "gateway",
+   "technology": "MCP / REST / A2A",
+   "description": "Invoke approved enterprise tools and connectors.",
+   "responsibilities": "Enforce a single-use authorization bound to call ID, argument digest, effect, identity, lease epoch and manifest; validate result and screen untrusted output before use.",
+   "controls": "Default deny, approved endpoints only, scoped credentials, effect ledger and revocation check.",
+   "artifact": "ToolManifest.json / tool-call-evidence.json",
+   "interface": {
+    "input": {
+     "tool": "contract.search",
+     "customer_ref": "C-000123",
+     "effect": "READ"
+    },
+    "output": {
+     "tool_result_ref": "TOOL-002",
+     "status": "OK"
+    }
+   },
+   "provides": [
+    "tool"
+   ],
+   "tagline": "MCP · API · A2A — READ / DRAFT / WRITE / SEND enforced",
+   "category": "TOOLS · MCP",
+   "checks": [
+    "Single-use authorization per call",
+    "Argument digest & effect check",
+    "Scoped short-lived credential",
+    "Output screened before use"
+   ],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "sandboxctl",
+   "name": "Sandbox Controller",
+   "layer": "execution",
+   "kind": "service",
+   "technology": "",
+   "description": "Provision and dispose an isolated execution environment for untrusted code.",
+   "responsibilities": "Create sandbox with bounded resources, temporary file mounts and restricted network; destroy after execution.",
+   "controls": "Deny network and production credentials by default; separate build/runtime identities, resource limits, approved images and artifact-only transfer.",
+   "artifact": "SandboxJob.json",
+   "interface": {
+    "input": {
+     "job": "validate_generated_workflow",
+     "cpu_limit": 1,
+     "timeout_seconds": 30,
+     "network": "deny"
+    },
+    "output": {
+     "sandbox_id": "SBX-001",
+     "status": "READY"
+    }
+   },
+   "provides": [
+    "sandbox"
+   ],
+   "tagline": "Ephemeral · no network · CPU & time limits",
+   "category": "SAFETY · ISOLATION",
+   "checks": [],
+   "deployment": "Cloud Run · harness-runtime",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · harness-runtime",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "sandbox",
+   "name": "Isolated Ephemeral Sandbox",
+   "layer": "execution",
+   "kind": "platform",
+   "technology": "",
+   "description": "Run generated code or tests in isolation; not mandatory for trusted API calls.",
+   "responsibilities": "Execute test harness with read-only fixtures and capture bounded outputs.",
+   "controls": "Bank-approved isolation required; Cloud Run sandbox feature status must be verified separately.",
+   "artifact": "test-results.json",
+   "interface": {
+    "input": {
+     "sandbox_id": "SBX-001",
+     "code_ref": "candidate-tests.py",
+     "fixtures": "synthetic-only"
+    },
+    "output": {
+     "exit_code": 0,
+     "tests_passed": 8,
+     "sandbox_destroyed": true
+    }
+   },
+   "provides": [],
+   "tagline": "Generated code & tests · bank-approved isolation",
+   "category": "SAFETY · ISOLATION",
+   "checks": [],
+   "deployment": "Isolated sandbox project",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Isolated sandbox project",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "duslot",
+   "name": "Deployment Unit Slots",
+   "layer": "workloads",
+   "kind": "extension",
+   "technology": "",
+   "description": "Extension point where each onboarded project registers its agents as independently deployable, versioned workloads (DU-01..DU-N).",
+   "responsibilities": "Common harness code, per-workload identity, configuration, evaluation and release lifecycle.",
+   "controls": "Build-time and runtime privileges stay separated; each domain has its own permissions and release controls.",
+   "artifact": "agent.yaml / deployment-unit manifest",
+   "interface": {
+    "input": {
+     "du": "DU-NN",
+     "release": "x.y.z"
+    },
+    "output": {
+     "workload": "pinned and resolvable"
+    }
+   },
+   "provides": [
+    "duslot"
+   ],
+   "tagline": "DU-01 … DU-N · one versioned workload per agent",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Run · per-DU services",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Run · per-DU services",
+    "zone": "runtime",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "candidate",
+   "name": "Candidate Artifacts",
+   "layer": "control",
+   "kind": "store",
+   "technology": "",
+   "description": "Stage generated outputs before certification.",
+   "responsibilities": "Persist candidate bundle with source lineage and content hashes.",
+   "controls": "Not discoverable by production runtime.",
+   "artifact": "candidate-manifest.json",
+   "interface": {
+    "input": {
+     "bundle": "CAND-PX-NNN-001",
+     "source_hash": "sha256:demo"
+    },
+    "output": {
+     "state": "PENDING",
+     "artifact_refs": [
+      "skill.yaml",
+      "workflow.yaml",
+      "tools.yaml",
+      "tests.json"
+     ]
+    }
+   },
+   "provides": [
+    "candidate"
+   ],
+   "tagline": "Skills, workflow, tools, tests",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Storage + Git",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Storage + Git",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "certification",
+   "name": "Certification & Approval",
+   "layer": "control",
+   "kind": "service",
+   "technology": "",
+   "description": "Independent release gate for candidate artifacts.",
+   "responsibilities": "Validate schemas, security, dependencies and regression tests; obtain appropriate approvals.",
+   "controls": "Separation of duties: generator cannot approve its own release.",
+   "artifact": "certification-report.json / approval-record.json",
+   "interface": {
+    "input": {
+     "candidate": "CAND-PX-NNN-001",
+     "test_result": "PASS"
+    },
+    "output": {
+     "approval": "APPROVED",
+     "release_authority": "simulated independent reviewer"
+    }
+   },
+   "provides": [
+    "certification"
+   ],
+   "tagline": "SME review · risk · four-eyes · tests",
+   "category": "",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "approved",
+   "name": "Approved Artifact Registry",
+   "layer": "control",
+   "kind": "store",
+   "technology": "",
+   "description": "Expose only certified, published and version-pinned artifacts.",
+   "responsibilities": "Publish manifest and dependency graph atomically; resolve approved releases.",
+   "controls": "Immutable content hashes; reject PENDING or RETIRED releases.",
+   "artifact": "release-manifest.json",
+   "interface": {
+    "input": {
+     "approval": "APPROVED",
+     "bundle": "CAND-PX-NNN-001"
+    },
+    "output": {
+     "process": "PX-NNN@1.0.0",
+     "release": "R1",
+     "state": "PUBLISHED"
+    }
+   },
+   "provides": [
+    "registry"
+   ],
+   "tagline": "Versioned · PUBLISHED",
+   "category": "",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "evalh",
+   "name": "Eval & Red-team Harness",
+   "layer": "control",
+   "kind": "service",
+   "technology": "",
+   "description": "Golden sets per DU, online sampling of live runs, canary gates and red-team suites.",
+   "responsibilities": "Offline: golden cases + thresholds before traffic. Online: score a sample of live runs; roll back on regression. Red-team: any successful attack blocks release.",
+   "controls": "Release service owns promotion; evals run in sandboxes with synthetic data.",
+   "artifact": "golden.jsonl · redteam-bank@4",
+   "interface": {
+    "input": {
+     "release": "DU-02@R3"
+    },
+    "output": {
+     "gate": "PASS"
+    }
+   },
+   "provides": [],
+   "tagline": "Golden · online · canary · red-team",
+   "category": "EVALS",
+   "checks": [],
+   "deployment": "Batch evaluation jobs",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Batch evaluation jobs",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "dureg",
+   "name": "Deployment Unit Registry",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Versioned workload manifests; logical deployment units distinct from physical Cloud Run services and revisions.",
+   "responsibilities": "Find published revision and configuration, including identity and runtime.",
+   "controls": "Only approved deployment references.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "capability": "duplicate_contract_copy"
+    },
+    "output": {
+     "du": "DU-02",
+     "agent": "domain-runtime@1.0.0",
+     "endpoint_ref": "approved-internal"
+    }
+   },
+   "provides": [],
+   "tagline": "DU, agent, version, config",
+   "category": "",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "agentreg",
+   "name": "Agent & Persona Registry",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Store approved definitions, instructions and optional personas.",
+   "responsibilities": "Load approved definition and optional persona; verify version.",
+   "controls": "Do not allow persona to override policy.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "agent": "domain-runtime@1.0.0"
+    },
+    "output": {
+     "persona_ref": "domain-ops@1",
+     "pattern": "bounded_agent_loop"
+    }
+   },
+   "provides": [],
+   "tagline": "Agents, personas, instructions",
+   "category": "EXTENSIBILITY",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "graph",
+   "name": "Process & Capability Graph",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Link processes, skills, tools, policies and evidence. At runtime it narrows the search space for intent and for the candidate skills and tools.",
+   "responsibilities": "Resolve the dependency graph under the published release; return the candidate set for an intent (search narrowing, not an execution order).",
+   "controls": "No unpublished dependencies.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "process_id": "PX-NNN"
+    },
+    "output": {
+     "process_version": "1.0.0",
+     "dependencies": [
+      "skill:contract_retrieval@1",
+      "tool:contract.search@1",
+      "policy:domain@1"
+     ]
+    }
+   },
+   "provides": [],
+   "tagline": "Process → skill → tool → policy",
+   "category": "",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "skillreg",
+   "name": "Skills / Workflow / Tool / Policy Registry",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Discover versioned, approved runtime artifacts.",
+   "responsibilities": "Resolve manifest and verify content hashes before use.",
+   "controls": "Only published version-pinned assets.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "release": "R1",
+     "process_id": "PX-NNN"
+    },
+    "output": {
+     "workflow": "PX-NNN@1.0.0",
+     "skills": [
+      "contract_retrieval@1",
+      "letter_draft@1"
+     ],
+     "tools": [
+      "contract.search@1"
+     ]
+    }
+   },
+   "provides": [],
+   "tagline": "Versioned approved artifacts",
+   "category": "EXTENSIBILITY",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "plugins",
+   "name": "Plugin & Extension Registry",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Four extension types, each signed, owned and risk-classed: skills (instructions), tools (functions), connectors (MCP / A2A servers) and harness plugins (cross-cutting code on hooks).",
+   "responsibilities": "Harness plugins are ADK Runner plugins: they declare the hooks they use and what they may change, and load in a fixed order. Enterprise plugins (L1) cannot be removed or reordered by a DU.",
+   "controls": "Signed bundle, declared hooks and permissions, tests and independent approval before registration.",
+   "artifact": "plugin.yaml · signature · SBOM",
+   "interface": {
+    "input": {
+     "plugin": "pii-redaction@2.0.0"
+    },
+    "output": {
+     "types": [
+      "skill",
+      "tool",
+      "connector",
+      "harness_plugin"
+     ],
+     "signature": "VALID"
+    }
+   },
+   "provides": [],
+   "tagline": "Skills · tools · MCP · harness plugins",
+   "category": "PLUGINS",
+   "checks": [],
+   "deployment": "Registry service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Registry service",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "repo",
+   "name": "Artifact Repository (Git / GCS)",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "Git / GCS",
+   "description": "Store source, candidate and approved versioned files.",
+   "responsibilities": "Fetch pinned artifact bytes or stage candidate files by namespace.",
+   "controls": "Immutable releases; candidate write access separate from approved write access.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "artifact_ref": "PX-NNN@1.0.0/workflow.yaml"
+    },
+    "output": {
+     "content_hash": "sha256:demo",
+     "location": "artifact://approved/PX-NNN/R1"
+    }
+   },
+   "provides": [],
+   "tagline": "Files & releases",
+   "category": "",
+   "checks": [],
+   "deployment": "Cloud Storage + Git",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Storage + Git",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "statestore",
+   "name": "PostgreSQL State & Outbox",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "PostgreSQL",
+   "description": "Persist ADK sessions separately from execution, effect and outbox ledgers.",
+   "responsibilities": "Use managed database with HA, backup, tested restore; commit state and outbox in one transaction. Evidence projected separately.",
+   "controls": "Regional controls, encryption, retention, least privilege and recovery tests.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "execution_id": "EX-002",
+     "checkpoint": "CP-002"
+    },
+    "output": {
+     "persisted": true,
+     "revision": 2
+    }
+   },
+   "provides": [],
+   "tagline": "Sessions + execution ledgers",
+   "category": "SESSION",
+   "checks": [],
+   "deployment": "Cloud SQL (PostgreSQL)",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud SQL (PostgreSQL)",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "audit",
+   "name": "Audit & Lineage Store (WORM)",
+   "layer": "governance",
+   "kind": "store",
+   "technology": "",
+   "description": "Protected append-only evidence projection, separate from operational ADK session/state.",
+   "responsibilities": "Record minimal metadata, hashes, policy decisions, artifacts and release lineage; reconcile projection and apply retention/legal hold.",
+   "controls": "Independent write/read roles; no raw PII or secrets; immutability subject to storage and retention configuration.",
+   "artifact": "AuditRecord.json",
+   "interface": {
+    "input": {
+     "lock_id": "LOCK-002",
+     "step": "draft",
+     "input_sha256": "9a3f…"
+    },
+    "output": {
+     "audit_ref": "AUD-002",
+     "retained": true,
+     "replayable": true
+    }
+   },
+   "provides": [
+    "audit"
+   ],
+   "tagline": "Append-only · replayable",
+   "category": "OBSERVABILITY",
+   "checks": [],
+   "deployment": "BigQuery / WORM bucket",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "BigQuery / WORM bucket",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "obs",
+   "name": "Observability & Evaluation",
+   "layer": "governance",
+   "kind": "service",
+   "technology": "",
+   "description": "Trace execution and evaluate quality, cost and performance.",
+   "responsibilities": "Link build/runtime evidence, record latency, token budget and evaluations.",
+   "controls": "Redact sensitive payloads; restrict trace access.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "trace_id": "TRACE-DEMO",
+     "span": "tool.invoke"
+    },
+    "output": {
+     "trace_ref": "trace://demo",
+     "evaluation": "PASS"
+    }
+   },
+   "provides": [],
+   "tagline": "Traces, evals, cost",
+   "category": "OBSERVABILITY",
+   "checks": [],
+   "deployment": "Cloud Trace · Monitoring",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Cloud Trace · Monitoring",
+    "zone": "data",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "guard",
+   "name": "Guardrails, Kill Switch & Revocation List",
+   "layer": "governance",
+   "kind": "security",
+   "technology": "",
+   "description": "Cross-cutting security controls and emergency stop.",
+   "responsibilities": "Enforce rules at intake, model, tool, sandbox, output and resume. Revocation list blocks a revoked skill or tool version mid-run, even if the run lock pins it.",
+   "controls": "Fail closed; allow authorized emergency stop by scope.",
+   "artifact": "",
+   "interface": {
+    "input": {
+     "scope": "DU-02",
+     "action": "READ",
+     "kill_switch": "OFF"
+    },
+    "output": {
+     "allowed": true
+    }
+   },
+   "provides": [
+    "kill"
+   ],
+   "tagline": "PII, prompt guard, shutdown",
+   "category": "SAFETY · LIMITS",
+   "checks": [],
+   "deployment": "Policy service",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Policy service",
+    "zone": "edge",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  },
+  {
+   "id": "extslot",
+   "name": "Enterprise System Connectors",
+   "layer": "systems",
+   "kind": "extension",
+   "technology": "",
+   "description": "Extension point for systems of record that projects declare. Reached only through the trusted tool gateway with registered contracts.",
+   "responsibilities": "Invoke approved API/MCP contracts through the gateway; never direct connections.",
+   "controls": "Contract pinning, scoped identity, quotas, data minimisation and circuit breakers.",
+   "artifact": "ToolManifest.json",
+   "interface": {
+    "input": {
+     "tool": "registered tool id"
+    },
+    "output": {
+     "result": "typed, screened"
+    }
+   },
+   "provides": [
+    "extslot"
+   ],
+   "tagline": "Registered contracts · MCP / REST · per-system auth",
+   "category": "",
+   "checks": [],
+   "deployment": "Enterprise network (via PSC / interconnect)",
+   "step": null,
+   "interface_version": "1.0",
+   "deployment_spec": {
+    "target": "Enterprise network (via PSC / interconnect)",
+    "zone": "enterprise",
+    "environment": "proposed",
+    "region": "to be agreed"
+   }
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "channels",
+   "to": "workflowengine",
+   "label": "business request",
+   "type": "request"
+  },
+  {
+   "id": "c2",
+   "from": "workflowengine",
+   "to": "requestedge",
+   "label": "publish task",
+   "type": "async"
+  },
+  {
+   "id": "c3",
+   "from": "requestedge",
+   "to": "taskresolver",
+   "label": "fetch & lock",
+   "type": "async"
+  },
+  {
+   "id": "c4",
+   "from": "taskresolver",
+   "to": "apigee",
+   "label": "invoke harness",
+   "type": "request"
+  },
+  {
+   "id": "c5",
+   "from": "a2a",
+   "to": "apigee",
+   "label": "A2A request",
+   "type": "request"
+  },
+  {
+   "id": "c6",
+   "from": "apigee",
+   "to": "intake",
+   "label": "authenticated",
+   "type": "request"
+  },
+  {
+   "id": "c7",
+   "from": "iam",
+   "to": "apigee",
+   "label": "workload identity",
+   "type": "control"
+  },
+  {
+   "id": "c8",
+   "from": "intake",
+   "to": "intent",
+   "label": "",
+   "type": "request"
+  },
+  {
+   "id": "c9",
+   "from": "intent",
+   "to": "resolver",
+   "label": "",
+   "type": "request"
+  },
+  {
+   "id": "c11",
+   "from": "pattern",
+   "to": "composition",
+   "label": "",
+   "type": "request"
+  },
+  {
+   "id": "c12",
+   "from": "composition",
+   "to": "controller",
+   "label": "",
+   "type": "request"
+  },
+  {
+   "id": "c14",
+   "from": "outcome",
+   "to": "callbackedge",
+   "label": "typed result",
+   "type": "request"
+  },
+  {
+   "id": "c16",
+   "from": "intent",
+   "to": "graph",
+   "label": "narrow search",
+   "type": "data"
+  },
+  {
+   "id": "c17",
+   "from": "resolver",
+   "to": "dureg",
+   "label": "lookup DU",
+   "type": "data"
+  },
+  {
+   "id": "c19",
+   "from": "composition",
+   "to": "agentreg",
+   "label": "persona",
+   "type": "data"
+  },
+  {
+   "id": "c20",
+   "from": "composition",
+   "to": "skillreg",
+   "label": "skills/tools",
+   "type": "data"
+  },
+  {
+   "id": "c21",
+   "from": "composition",
+   "to": "context",
+   "label": "build context",
+   "type": "data"
+  },
+  {
+   "id": "c22",
+   "from": "controller",
+   "to": "duslot",
+   "label": "run workload",
+   "type": "request"
+  },
+  {
+   "id": "c23",
+   "from": "controller",
+   "to": "policy",
+   "label": "authorize",
+   "type": "request"
+  },
+  {
+   "id": "c24",
+   "from": "policy",
+   "to": "tool",
+   "label": "allowed call",
+   "type": "request"
+  },
+  {
+   "id": "c25",
+   "from": "policy",
+   "to": "model",
+   "label": "allowed inference",
+   "type": "request"
+  },
+  {
+   "id": "c26",
+   "from": "controller",
+   "to": "hooks",
+   "label": "lifecycle hooks",
+   "type": "control"
+  },
+  {
+   "id": "c27",
+   "from": "tool",
+   "to": "extslot",
+   "label": "registered contract",
+   "type": "request"
+  },
+  {
+   "id": "c28",
+   "from": "tool",
+   "to": "credbroker",
+   "label": "scoped token",
+   "type": "control"
+  },
+  {
+   "id": "c29",
+   "from": "tool",
+   "to": "armor",
+   "label": "screen output",
+   "type": "control"
+  },
+  {
+   "id": "c30",
+   "from": "model",
+   "to": "armor",
+   "label": "screen I/O",
+   "type": "control"
+  },
+  {
+   "id": "c31",
+   "from": "controller",
+   "to": "sandboxctl",
+   "label": "untrusted code",
+   "type": "control"
+  },
+  {
+   "id": "c32",
+   "from": "sandboxctl",
+   "to": "sandbox",
+   "label": "provision",
+   "type": "control"
+  },
+  {
+   "id": "c33",
+   "from": "controller",
+   "to": "validation",
+   "label": "validate",
+   "type": "request"
+  },
+  {
+   "id": "c34",
+   "from": "validation",
+   "to": "outcome",
+   "label": "evidence",
+   "type": "request"
+  },
+  {
+   "id": "c35",
+   "from": "controller",
+   "to": "hitl",
+   "label": "approval",
+   "type": "control"
+  },
+  {
+   "id": "c36",
+   "from": "hitl",
+   "to": "workflowengine",
+   "label": "human task",
+   "type": "control"
+  },
+  {
+   "id": "c37",
+   "from": "controller",
+   "to": "state",
+   "label": "checkpoint",
+   "type": "data"
+  },
+  {
+   "id": "c38",
+   "from": "state",
+   "to": "statestore",
+   "label": "persist",
+   "type": "data"
+  },
+  {
+   "id": "c39",
+   "from": "controller",
+   "to": "obs",
+   "label": "trace",
+   "type": "data"
+  },
+  {
+   "id": "c40",
+   "from": "obs",
+   "to": "audit",
+   "label": "evidence",
+   "type": "data"
+  },
+  {
+   "id": "c41",
+   "from": "events",
+   "to": "audit",
+   "label": "project",
+   "type": "data"
+  },
+  {
+   "id": "c42",
+   "from": "guard",
+   "to": "controller",
+   "label": "kill switch",
+   "type": "control"
+  },
+  {
+   "id": "c43",
+   "from": "entroot",
+   "to": "tenant",
+   "label": "ceilings",
+   "type": "control"
+  },
+  {
+   "id": "c44",
+   "from": "tenant",
+   "to": "policy",
+   "label": "domain rules",
+   "type": "control"
+  },
+  {
+   "id": "c45",
+   "from": "repo",
+   "to": "candidate",
+   "label": "source",
+   "type": "lifecycle"
+  },
+  {
+   "id": "c46",
+   "from": "candidate",
+   "to": "certification",
+   "label": "submit",
+   "type": "lifecycle"
+  },
+  {
+   "id": "c47",
+   "from": "evalh",
+   "to": "certification",
+   "label": "eval gate",
+   "type": "lifecycle"
+  },
+  {
+   "id": "c48",
+   "from": "certification",
+   "to": "approved",
+   "label": "publish",
+   "type": "lifecycle"
+  },
+  {
+   "id": "c49",
+   "from": "approved",
+   "to": "skillreg",
+   "label": "register",
+   "type": "lifecycle"
+  },
+  {
+   "id": "c50",
+   "from": "resolver",
+   "to": "runlock",
+   "type": "request",
+   "label": "bind approved release"
+  },
+  {
+   "id": "c51",
+   "from": "runlock",
+   "to": "pattern",
+   "type": "request",
+   "label": "pinned configuration"
+  },
+  {
+   "id": "c52",
+   "from": "callbackedge",
+   "to": "taskresolver",
+   "type": "request",
+   "label": "typed task result"
+  },
+  {
+   "id": "c53",
+   "from": "taskresolver",
+   "to": "workflowengine",
+   "type": "async",
+   "label": "complete / fail with lease"
+  },
+  {
+   "id": "c54",
+   "from": "runlock",
+   "to": "approved",
+   "type": "data",
+   "label": "approved release lookup"
+  },
+  {
+   "id": "c55",
+   "from": "validation",
+   "to": "audit",
+   "type": "data",
+   "label": "decision evidence"
+  }
+ ],
+ "zones": [
+  {
+   "id": "enterprise",
+   "name": "Enterprise edge",
+   "description": "Business systems, events and ingress around the harness.",
+   "layers": [
+    "business",
+    "integration",
+    "edge"
+   ],
+   "style": "plain"
+  },
+  {
+   "id": "runtime",
+   "name": "COMMON HARNESS PLANE · Provider team",
+   "description": "One runtime codebase, deployed per deployment unit. Agent = model + harness.",
+   "layers": [
+    "core",
+    "shared",
+    "execution"
+   ],
+   "style": "primary"
+  },
+  {
+   "id": "platform",
+   "name": "Project workloads & shared lifecycle services",
+   "description": "Workloads, lifecycle and governance that surround the runtime.",
+   "layers": [
+    "workloads",
+    "control",
+    "governance"
+   ],
+   "style": "secondary"
+  },
+  {
+   "id": "outside",
+   "name": "Systems of record",
+   "description": "Owned by other teams; never called directly by agents.",
+   "layers": [
+    "systems"
+   ],
+   "style": "plain"
+  }
+ ],
+ "connection_types": {
+  "request": "Request / response path",
+  "control": "Control, policy or approval",
+  "data": "Data, state or evidence",
+  "lifecycle": "Artifact lifecycle (build time)",
+  "async": "Asynchronous event"
+ },
+ "pipeline": [
+  "intake",
+  "intent",
+  "resolver",
+  "runlock",
+  "pattern",
+  "composition",
+  "controller",
+  "validation",
+  "outcome"
+ ],
+ "interface_version": "1.0",
+ "required_paths": [
+  [
+   "intake",
+   "intent"
+  ],
+  [
+   "intent",
+   "resolver"
+  ],
+  [
+   "resolver",
+   "runlock"
+  ],
+  [
+   "runlock",
+   "pattern"
+  ],
+  [
+   "pattern",
+   "composition"
+  ],
+  [
+   "composition",
+   "controller"
+  ],
+  [
+   "controller",
+   "validation"
+  ],
+  [
+   "validation",
+   "outcome"
+  ],
+  [
+   "controller",
+   "state"
+  ],
+  [
+   "controller",
+   "duslot"
+  ],
+  [
+   "controller",
+   "policy"
+  ],
+  [
+   "policy",
+   "tool"
+  ],
+  [
+   "tool",
+   "extslot"
+  ],
+  [
+   "tool",
+   "armor"
+  ],
+  [
+   "policy",
+   "model"
+  ],
+  [
+   "model",
+   "armor"
+  ],
+  [
+   "controller",
+   "hitl"
+  ],
+  [
+   "workflowengine",
+   "taskresolver"
+  ],
+  [
+   "taskresolver",
+   "intake"
+  ],
+  [
+   "outcome",
+   "bridge"
+  ],
+  [
+   "bridge",
+   "taskresolver"
+  ],
+  [
+   "taskresolver",
+   "workflowengine"
+  ],
+  [
+   "controller",
+   "sandbox"
+  ],
+  [
+   "validation",
+   "audit"
+  ],
+  [
+   "kill",
+   "controller"
+  ],
+  [
+   "candidate",
+   "certification"
+  ],
+  [
+   "certification",
+   "registry"
+  ],
+  [
+   "runlock",
+   "registry"
+  ]
+ ],
+ "lenses": {
+  "_comment": "Data-driven architecture views. 'edges' = connector types kept bright; 'match' selects components to keep in focus; 'levels' and 'owners' drive badges. Component ids must exist (checked by Harness.lensIssues).",
+  "request": {
+   "edges": [
+    "request",
+    "async",
+    "binding"
+   ],
+   "match": {
+    "edge_endpoints": true
+   }
+  },
+  "security": {
+   "edges": [
+    "control",
+    "request"
+   ],
+   "match": {
+    "kinds": [
+     "security"
+    ],
+    "with_checks": true,
+    "roles": [
+     "policy",
+     "armor",
+     "validation",
+     "hitl",
+     "kill",
+     "runlock",
+     "audit",
+     "sandbox"
+    ]
+   }
+  },
+  "data": {
+   "edges": [
+    "data",
+    "lifecycle"
+   ],
+   "match": {
+    "kinds": [
+     "store"
+    ],
+    "roles": [
+     "state"
+    ],
+    "components": [
+     "memory",
+     "context",
+     "events",
+     "artifacts",
+     "runlock",
+     "obs"
+    ]
+   }
+  },
+  "lifecycle": {
+   "edges": [
+    "lifecycle",
+    "data",
+    "control"
+   ],
+   "match": {
+    "layers": [
+     "control",
+     "governance"
+    ],
+    "components": [
+     "runlock",
+     "sandbox",
+     "sandboxctl",
+     "duslot",
+     "artifacts"
+    ],
+    "project_agents": true
+   }
+  },
+  "hierarchy": {
+   "levels": {
+    "L1": [
+     "entroot",
+     "policy",
+     "guard",
+     "approved",
+     "repo",
+     "audit",
+     "hooks",
+     "plugins"
+    ],
+    "L2": [
+     "tenant",
+     "armor",
+     "ontology",
+     "tool",
+     "cloudrun"
+    ],
+    "L3": [
+     "dureg",
+     "agentreg",
+     "skillreg",
+     "graph",
+     "runlock",
+     "resolver",
+     "duslot"
+    ],
+    "L4": [
+     "intake",
+     "intent",
+     "state",
+     "statestore",
+     "memory",
+     "artifacts",
+     "events"
+    ],
+    "L5": [
+     "controller",
+     "hitl"
+    ],
+    "L6": [
+     "pattern"
+    ],
+    "L7": [
+     "composition"
+    ],
+    "L8": [
+     "context",
+     "model",
+     "tool",
+     "sandboxctl",
+     "sandbox",
+     "armor",
+     "hooks"
+    ],
+    "L9": [
+     "validation",
+     "outcome",
+     "hitl"
+    ]
+   },
+   "project_agent_level": "L3",
+   "note": "L1–L9: enterprise → tenant → workload → session → step → pattern → persona → execution → validation (reference classification)."
+  },
+  "ownership": {
+   "project": "PROJECT",
+   "owners": {
+    "HARNESS": [
+     "core",
+     "shared",
+     "execution"
+    ],
+    "PLATFORM": [
+     "control",
+     "governance",
+     "edge"
+    ]
+   },
+   "default": "EXTERNAL",
+   "note": "HARNESS = provider; PROJECT = consumer; PLATFORM = shared infrastructure/lifecycle; EXTERNAL = business or connected systems. Proposed ownership."
+  }
+ }
+}

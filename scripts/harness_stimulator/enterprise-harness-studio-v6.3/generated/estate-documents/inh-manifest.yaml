@@ -1,0 +1,160 @@
+# Synthetic reference project. Shared controls inherited; no live service or credentials.
+schema_version: '3.1'
+project:
+  id: INH
+  name: Estate Document Services
+  owner: Estate Document Services team
+  description: Verify executor authority and prepare an approved contract copy. No
+    account actions.
+  domain: Retail banking · Estates
+  data_classification: Confidential (synthetic data only)
+release:
+  id: INH-R1
+  version: 1.0.0
+  state: SIMULATION_ONLY
+agents:
+- id: estate
+  name: Estate Document Runtime
+  du: DU-07
+  role: Verify executor and assemble authorized documents
+  pattern: deterministic
+  deployment:
+    environment: simulation
+    region: approved-region
+    hosting: Cloud Run (proposed)
+    identity: du-07-service-identity
+  persona: estate-persona@1
+tools:
+- id: estate
+  name: Look up estate and executor
+  system: Estate Registry
+  effect: READ
+  example:
+    verified: true
+  version: 1.0.0
+- id: certificate
+  name: Verify certificate and scope
+  system: Certificate Checker
+  effect: READ
+  example:
+    valid: true
+    in_scope: true
+  version: 1.0.0
+- id: document
+  name: Retrieve authorized document
+  system: Document Repository
+  effect: READ
+  example:
+    recipient_verified: true
+  version: 1.0.0
+capabilities:
+- id: claim
+  name: Executor document request
+  workflow: claim_flow
+  inputs:
+  - id: estate_ref
+    label: Estate reference
+    type: string
+    example: SYN-ESTATE-01
+    required: true
+workflows:
+- id: claim_flow
+  name: Executor verification and document preparation
+  agent: estate
+  entry: estate
+  steps:
+  - id: estate
+    label: Look up estate and executor
+    type: tool
+    tool: estate
+    save: estate
+    next: executor
+  - id: executor
+    label: Executor verified?
+    type: rule
+    field: facts.estate.verified
+    equals: true
+    on_true: cert
+    on_false: review_required
+  - id: cert
+    label: Verify estate certificate
+    type: tool
+    tool: certificate
+    save: certificate
+    next: valid
+  - id: valid
+    label: Certificate valid?
+    type: rule
+    field: facts.certificate.valid
+    equals: true
+    on_true: scope
+    on_false: review_required
+  - id: scope
+    label: Authority in scope?
+    type: rule
+    field: facts.certificate.in_scope
+    equals: true
+    on_true: retrieve
+    on_false: review_required
+  - id: retrieve
+    label: Retrieve authorized document
+    type: tool
+    tool: document
+    save: document
+    next: recipient
+  - id: recipient
+    label: Recipient verified?
+    type: rule
+    field: facts.document.recipient_verified
+    equals: true
+    on_true: approval
+    on_false: review_required
+  - id: approval
+    label: Independent review
+    type: human
+    next: done
+    on_reject: rejected
+  - id: done
+    label: Succeeded
+    type: end
+    status: SUCCEEDED
+  - id: review_required
+    label: Needs Human
+    type: end
+    status: NEEDS_HUMAN
+  - id: rejected
+    label: Reroute
+    type: end
+    status: REROUTE
+systems:
+- name: Estate Registry
+  description: Estate records and appointed executors.
+  owner: Estates operations
+  interface: REST (read-only)
+- name: Certificate Checker
+  description: Validates estate certificates and authority scope.
+  owner: Legal operations
+  interface: REST (read-only)
+- name: Document Repository
+  description: Authorized estate documents.
+  owner: Document management
+  interface: REST (read-only)
+nfr:
+  availability: 99.5%
+  latency_p95: < 20 s per task
+  rto: 8 h
+  rpo: 1 h
+  retention: Evidence 10 years
+harness_contract: '1.0'
+policies:
+  tenant: synthetic-tenant
+  region: approved-region
+  initiator: demo-requester
+  reviewer: demo-reviewer
+  max_tool_calls: 20
+  max_model_calls: 10
+test_expectations:
+  rule/claim_flow/executor: NEEDS_HUMAN
+  rule/claim_flow/valid: NEEDS_HUMAN
+  rule/claim_flow/scope: NEEDS_HUMAN
+  rule/claim_flow/recipient: NEEDS_HUMAN

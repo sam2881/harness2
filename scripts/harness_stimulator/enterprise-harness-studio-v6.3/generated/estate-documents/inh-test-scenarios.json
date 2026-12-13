@@ -1,0 +1,232 @@
+{
+  "project": "INH",
+  "release": "1.0.0",
+  "harness": "5.2.0",
+  "scenarios": [
+    {
+      "capability": "claim",
+      "scenario": "happy",
+      "label": "Happy path · approve decisions",
+      "status": "SUCCEEDED",
+      "events": 61,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "missing/estate_ref",
+      "label": "Missing Estate reference",
+      "status": "DENIED",
+      "events": 3,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "rule/claim_flow/executor",
+      "label": "Rule fails · Executor verified?",
+      "status": "NEEDS_HUMAN",
+      "events": 31,
+      "verdict": "pass",
+      "expected": "NEEDS_HUMAN"
+    },
+    {
+      "capability": "claim",
+      "scenario": "rule/claim_flow/valid",
+      "label": "Rule fails · Certificate valid?",
+      "status": "NEEDS_HUMAN",
+      "events": 41,
+      "verdict": "pass",
+      "expected": "NEEDS_HUMAN"
+    },
+    {
+      "capability": "claim",
+      "scenario": "rule/claim_flow/scope",
+      "label": "Rule fails · Authority in scope?",
+      "status": "NEEDS_HUMAN",
+      "events": 44,
+      "verdict": "pass",
+      "expected": "NEEDS_HUMAN"
+    },
+    {
+      "capability": "claim",
+      "scenario": "rule/claim_flow/recipient",
+      "label": "Rule fails · Recipient verified?",
+      "status": "NEEDS_HUMAN",
+      "events": 54,
+      "verdict": "pass",
+      "expected": "NEEDS_HUMAN"
+    },
+    {
+      "capability": "claim",
+      "scenario": "fault/claim_flow/estate",
+      "label": "Unavailable · Look up estate and executor",
+      "status": "FAILED",
+      "events": 22,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "fault/claim_flow/cert",
+      "label": "Unavailable · Verify estate certificate",
+      "status": "FAILED",
+      "events": 32,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "fault/claim_flow/retrieve",
+      "label": "Unavailable · Retrieve authorized document",
+      "status": "FAILED",
+      "events": 45,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "reject",
+      "label": "Reject first human decision",
+      "status": "REROUTE",
+      "events": 61,
+      "verdict": "pass",
+      "expected": "not SUCCEEDED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "duplicate",
+      "label": "Duplicate delivery · replay",
+      "status": "SUCCEEDED",
+      "events": 62,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/unauthenticated",
+      "label": "Identity rejected",
+      "status": "DENIED",
+      "events": 4,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/unentitled",
+      "label": "Entitlement denied",
+      "status": "DENIED",
+      "events": 4,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/wrong_tenant",
+      "label": "Tenant isolation",
+      "status": "DENIED",
+      "events": 5,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/wrong_region",
+      "label": "Residency mismatch",
+      "status": "DENIED",
+      "events": 6,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/killed",
+      "label": "Kill switch",
+      "status": "DENIED",
+      "events": 7,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/revoked",
+      "label": "Revoked permission",
+      "status": "DENIED",
+      "events": 8,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/stale_worker",
+      "label": "Stale attempt",
+      "status": "DENIED",
+      "events": 59,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/invalid_output",
+      "label": "Invalid outcome",
+      "status": "DENIED",
+      "events": 60,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/incomplete_evidence",
+      "label": "Incomplete evidence",
+      "status": "DENIED",
+      "events": 61,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/toolversion",
+      "label": "Unapproved tool version",
+      "status": "DENIED",
+      "events": 23,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/screen",
+      "label": "Unsafe tool content",
+      "status": "DENIED",
+      "events": 25,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/revocation",
+      "label": "Live policy revocation",
+      "status": "DENIED",
+      "events": 21,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "recovery/crash",
+      "label": "Crash and checkpoint restore",
+      "status": "SUCCEEDED",
+      "events": 64,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "claim",
+      "scenario": "control/four-eyes",
+      "label": "Same reviewer and initiator",
+      "status": "DENIED",
+      "events": 58,
+      "verdict": "pass",
+      "expected": "DENIED"
+    }
+  ]
+}

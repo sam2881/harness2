@@ -1,0 +1,16 @@
+/* Guide screen. */
+(() => {
+  /* ---------- Help ---------- */
+  function helpView(v) {
+    v.innerHTML = `<div class="docs" style="max-width:900px"><h1>Guide</h1><p class="sub">Five minutes to understand the studio.</p>
+ <div class="card"><h3 style="margin-top:0">The two halves</h3><p><b>Harness</b> = the shared platform (one model, versioned, edited under <i>Harness architecture</i>). <b>Project</b> = a business workload (one YAML manifest each, managed under <i>Projects</i>). They meet only through <b>roles</b>: the harness declares which component provides each role; projects need roles. Two roles are extension points: <code>duslot</code> hosts project agents and <code>extslot</code> connects project systems.</p>
+ <h3>Changing the architecture</h3><ul><li>Switch <b>Edit</b> on. Add components, layers and connections; edit text, type, technology, controls and example interfaces.</li><li>Use <b>Provides roles</b> to move a responsibility to another component (for example, split the Execution Controller in two). If a role is no longer provided, every affected project shows a gap.</li><li><b>Undo</b>, <b>Reset to reference</b> and <b>Import/Export JSON</b> let you keep alternative architectures. The change log lists every difference from the reference.</li></ul>
+ <h3>Onboarding a project</h3><ol><li>Projects → <b>Onboard project</b>. Upload YAML/JSON or start from a template.</li><li>Review validation, harness fit and generated scenarios.</li><li>Onboard and download the artifact pack.</li></ol>
+ <h3>Manifest reference (schema 3.1)</h3><table class="t"><tr><th>Section</th><th>Purpose</th></tr><tr><td><code>project</code></td><td>id, name, owner, description; optional domain, data_classification</td></tr><tr><td><code>release</code></td><td>id, version, state (SIMULATION_ONLY)</td></tr><tr><td><code>agents</code></td><td>Deployment units: id, name, du, role, pattern (deterministic, hybrid, single_agent, planner_executor, generator_critic, multi_agent)</td></tr><tr><td><code>tools</code></td><td>id, name, system, effect (READ | DRAFT), example response</td></tr><tr><td><code>capabilities</code></td><td>Entry points with typed inputs and their workflow</td></tr><tr><td><code>workflows</code></td><td>Steps: tool, model, rule, human, system, call, end</td></tr><tr><td><code>systems</code> (optional)</td><td>Systems of record: name, description, owner, interface</td></tr><tr><td><code>nfr</code> (optional)</td><td>Availability, latency, RTO, RPO, retention…</td></tr></table>
+ <h3>What this is not</h3><p>All runs are synthetic and deterministic. No live models, tools, credentials or customer data are used. Results demonstrate control flow and architecture fit, not production readiness.</p>
+ <h3>Simulation playback</h3><p><b>Run All</b> runs to the next mandatory human decision or completion and automatically resumes after a decision. <b>Next</b> advances one event, <b>Back</b> reviews a recorded event without undoing it, and <b>Reset</b> clears the current trace while retaining published releases. <b>Test all scenarios</b> runs separate batch tests.</p><h3>Keyboard</h3><p><code>Delete</code> removes the selected component or connection in Edit mode · <code>Esc</code> cancels connection drawing · mouse wheel zooms · drag pans.</p></div></div>`
+  }
+  Object.assign(Studio.views, {
+    help: helpView
+  });
+})();

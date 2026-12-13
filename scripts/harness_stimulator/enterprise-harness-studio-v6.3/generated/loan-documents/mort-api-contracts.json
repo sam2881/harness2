@@ -1,0 +1,83 @@
+{
+  "title": "Loan Document Services invocation contracts (proposed)",
+  "capabilities": {
+    "build": {
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_ref"
+        ],
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "examples": [
+              "SYN-HANDBOOK-01"
+            ]
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "status",
+          "trace_id"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "SUCCEEDED",
+              "NEEDS_HUMAN",
+              "DENIED",
+              "REROUTE",
+              "FAILED"
+            ]
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "copy": {
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "customer_ref"
+        ],
+        "properties": {
+          "customer_ref": {
+            "type": "string",
+            "minLength": 1,
+            "examples": [
+              "SYN-001"
+            ]
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": [
+          "status",
+          "trace_id"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "SUCCEEDED",
+              "NEEDS_HUMAN",
+              "DENIED",
+              "REROUTE",
+              "FAILED"
+            ]
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

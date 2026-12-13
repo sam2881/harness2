@@ -1,0 +1,439 @@
+{
+  "project": "MORT",
+  "release": "1.0.0",
+  "harness": "5.2.0",
+  "scenarios": [
+    {
+      "capability": "build",
+      "scenario": "happy",
+      "label": "Happy path · approve decisions",
+      "status": "SUCCEEDED",
+      "events": 53,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "build",
+      "scenario": "missing/source_ref",
+      "label": "Missing Source reference",
+      "status": "DENIED",
+      "events": 3,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "rule/factory_flow/classify",
+      "label": "Rule fails · Classify and group consecutive agent steps",
+      "status": "NEEDS_HUMAN",
+      "events": 31,
+      "verdict": "pass",
+      "expected": "NEEDS_HUMAN"
+    },
+    {
+      "capability": "build",
+      "scenario": "fault/factory_flow/read",
+      "label": "Unavailable · Read handbook and SOP",
+      "status": "FAILED",
+      "events": 22,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "build",
+      "scenario": "fault/factory_flow/generate",
+      "label": "Unavailable · Generate candidate task workflows, skills and tools",
+      "status": "FAILED",
+      "events": 32,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "build",
+      "scenario": "reject",
+      "label": "Reject first human decision",
+      "status": "NEEDS_HUMAN",
+      "events": 49,
+      "verdict": "pass",
+      "expected": "not SUCCEEDED"
+    },
+    {
+      "capability": "build",
+      "scenario": "duplicate",
+      "label": "Duplicate delivery · replay",
+      "status": "SUCCEEDED",
+      "events": 54,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/unauthenticated",
+      "label": "Identity rejected",
+      "status": "DENIED",
+      "events": 4,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/unentitled",
+      "label": "Entitlement denied",
+      "status": "DENIED",
+      "events": 4,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/wrong_tenant",
+      "label": "Tenant isolation",
+      "status": "DENIED",
+      "events": 5,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/wrong_region",
+      "label": "Residency mismatch",
+      "status": "DENIED",
+      "events": 6,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/killed",
+      "label": "Kill switch",
+      "status": "DENIED",
+      "events": 7,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/revoked",
+      "label": "Revoked permission",
+      "status": "DENIED",
+      "events": 8,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/stale_worker",
+      "label": "Stale attempt",
+      "status": "DENIED",
+      "events": 50,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/invalid_output",
+      "label": "Invalid outcome",
+      "status": "DENIED",
+      "events": 51,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/incomplete_evidence",
+      "label": "Incomplete evidence",
+      "status": "DENIED",
+      "events": 52,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/toolversion",
+      "label": "Unapproved tool version",
+      "status": "DENIED",
+      "events": 23,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/screen",
+      "label": "Unsafe tool content",
+      "status": "DENIED",
+      "events": 25,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/revocation",
+      "label": "Live policy revocation",
+      "status": "DENIED",
+      "events": 21,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "recovery/crash",
+      "label": "Crash and checkpoint restore",
+      "status": "SUCCEEDED",
+      "events": 56,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/four-eyes",
+      "label": "Same reviewer and initiator",
+      "status": "DENIED",
+      "events": 46,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/certification",
+      "label": "Certification failed",
+      "status": "DENIED",
+      "events": 39,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "build",
+      "scenario": "control/sandbox",
+      "label": "Sandbox denied",
+      "status": "DENIED",
+      "events": 39,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "happy",
+      "label": "Happy path · approve decisions",
+      "status": "SUCCEEDED",
+      "events": 124,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "missing/customer_ref",
+      "label": "Missing Customer reference",
+      "status": "DENIED",
+      "events": 3,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "rule/assemble/verify",
+      "label": "Rule fails · Customer verified?",
+      "status": "DENIED",
+      "events": 41,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "rule/assemble/check",
+      "label": "Rule fails · Document set complete?",
+      "status": "SUCCEEDED",
+      "events": 127,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "rule/draft/check",
+      "label": "Rule fails · Document set complete?",
+      "status": "SUCCEEDED",
+      "events": 127,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "fault/assemble/lookup",
+      "label": "Unavailable · Find customer and contract",
+      "status": "FAILED",
+      "events": 32,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "fault/assemble/retrieve",
+      "label": "Unavailable · Retrieve document set",
+      "status": "FAILED",
+      "events": 42,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "fault/draft/draft",
+      "label": "Unavailable · Generate synthetic cover letter",
+      "status": "FAILED",
+      "events": 80,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "fault/close_summary/summary",
+      "label": "Unavailable · Draft CRM summary",
+      "status": "FAILED",
+      "events": 117,
+      "verdict": "pass",
+      "expected": "FAILED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "reject",
+      "label": "Reject first human decision",
+      "status": "REROUTE",
+      "events": 90,
+      "verdict": "pass",
+      "expected": "not SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "duplicate",
+      "label": "Duplicate delivery · replay",
+      "status": "SUCCEEDED",
+      "events": 125,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/unauthenticated",
+      "label": "Identity rejected",
+      "status": "DENIED",
+      "events": 15,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/unentitled",
+      "label": "Entitlement denied",
+      "status": "DENIED",
+      "events": 15,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/wrong_tenant",
+      "label": "Tenant isolation",
+      "status": "DENIED",
+      "events": 16,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/wrong_region",
+      "label": "Residency mismatch",
+      "status": "DENIED",
+      "events": 17,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/killed",
+      "label": "Kill switch",
+      "status": "DENIED",
+      "events": 18,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/revoked",
+      "label": "Revoked permission",
+      "status": "DENIED",
+      "events": 19,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/stale_worker",
+      "label": "Stale attempt",
+      "status": "DENIED",
+      "events": 51,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/invalid_output",
+      "label": "Invalid outcome",
+      "status": "DENIED",
+      "events": 50,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/incomplete_evidence",
+      "label": "Incomplete evidence",
+      "status": "DENIED",
+      "events": 124,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/toolversion",
+      "label": "Unapproved tool version",
+      "status": "DENIED",
+      "events": 33,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/screen",
+      "label": "Unsafe tool content",
+      "status": "DENIED",
+      "events": 35,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/revocation",
+      "label": "Live policy revocation",
+      "status": "DENIED",
+      "events": 31,
+      "verdict": "pass",
+      "expected": "DENIED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "recovery/crash",
+      "label": "Crash and checkpoint restore",
+      "status": "SUCCEEDED",
+      "events": 127,
+      "verdict": "pass",
+      "expected": "SUCCEEDED"
+    },
+    {
+      "capability": "copy",
+      "scenario": "control/four-eyes",
+      "label": "Same reviewer and initiator",
+      "status": "DENIED",
+      "events": 89,
+      "verdict": "pass",
+      "expected": "DENIED"
+    }
+  ]
+}
